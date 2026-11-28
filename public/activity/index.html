@@ -23,9 +23,9 @@
     .moon{font-size:48px;animation:float 3s ease-in-out infinite}
     h1{margin-top:8px;font-size:26px;letter-spacing:.5px}
     .subtitle{margin-top:6px;color:var(--muted);font-size:14px}
+    .user-bar{margin-top:8px;font-size:13px;color:var(--accent)}
     @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 
-    /* --- Lobby grid --- */
     .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
     .game-card{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:20px;cursor:pointer;transition:transform .15s,border-color .15s,background .15s}
     .game-card:hover{transform:translateY(-3px);border-color:rgba(129,140,248,.55);background:rgba(255,255,255,.06)}
@@ -33,12 +33,10 @@
     .game-card h2{margin-top:10px;font-size:17px}
     .game-card p{margin-top:6px;color:var(--muted);font-size:12px;line-height:1.5}
     .game-card .tag{display:inline-block;margin-top:12px;padding:4px 9px;border-radius:999px;font-size:10px;color:#a5b4fc;background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.3)}
-    .game-card.active{border-color:#818cf8;background:rgba(129,140,248,.1)}
     footer{margin-top:22px;text-align:center;color:var(--muted);font-size:11px}
     .back-btn{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:10px;padding:8px 16px;color:var(--muted);cursor:pointer;font-size:13px;transition:background .15s}
     .back-btn:hover{background:rgba(255,255,255,.1)}
 
-    /* --- Slot Machine --- */
     .slot-wrap{display:none;text-align:center}
     .slot-wrap.visible{display:block}
     .slot-header{margin-bottom:16px}
@@ -66,6 +64,8 @@
     .slot-info-item .mult{color:var(--accent);font-weight:600}
     .lobby-section{display:block}
     .lobby-section.hidden{display:none}
+    .auth-status{text-align:center;padding:40px;color:var(--muted);font-size:15px}
+    .auth-status .spinner{font-size:32px;animation:float 1.5s ease-in-out infinite}
   </style>
 </head>
 <body>
@@ -74,10 +74,17 @@
       <div class="moon">🌙</div>
       <h1>Luneth Arcade</h1>
       <p class="subtitle">Pilih game untuk mulai bermain.</p>
+      <div class="user-bar" id="user-bar"></div>
     </header>
 
+    <!-- AUTH LOADING -->
+    <div class="auth-status" id="auth-status">
+      <div class="spinner">🌙</div>
+      <p style="margin-top:12px">Menghubungkan ke Discord...</p>
+    </div>
+
     <!-- LOBBY -->
-    <section class="grid lobby-section" id="lobby">
+    <section class="grid lobby-section hidden" id="lobby">
       <article class="game-card" data-game="slots">
         <div class="icon">🎰</div>
         <h2>Slot Mini</h2>
@@ -110,7 +117,7 @@
       <div class="slot-header">
         <div style="font-size:40px">🎰</div>
         <h2>Slot Mini</h2>
-        <div class="slot-balance">Saldo: <span id="balance-display">10000</span> Coin</div>
+        <div class="slot-balance">Saldo: <span id="balance-display">0</span> Coin</div>
       </div>
 
       <div class="slot-machine" id="slot-grid">
@@ -135,174 +142,207 @@
       <div class="slot-info" id="slot-info"></div>
     </section>
 
-    <footer>Luneth Arcade · v1 — Coin lokal (sinkronisasi backend hadir segera)</footer>
+    <footer>Luneth Arcade · Coin tersambung ke database bot.</footer>
   </main>
 
+<script src="https://unpkg.com/@discord/embedded-app-sdk@1/dist/index.js" crossorigin="anonymous"></script>
 <script>
-// --- Symbol table (same weights & multipliers as the Discord bot slots.js) ---
-const SYMBOLS = [
-  { sym: '🍒', mult: 2,  w: 34 },
-  { sym: '🍋', mult: 3,  w: 26 },
-  { sym: '🍇', mult: 4,  w: 17 },
-  { sym: '⭐', mult: 6,  w: 11 },
-  { sym: '🌙', mult: 8,  w: 6  },
-  { sym: '💎', mult: 12, w: 6  },
-];
-const TOTAL_W = SYMBOLS.reduce((s, x) => s + x.w, 0);
-const MULT_MAP = Object.fromEntries(SYMBOLS.map(s => [s.sym, s.mult]));
+(async function () {
+  const CLIENT_ID = '1347890424919887892';
+  const $ = id => document.getElementById(id);
 
-function rndSym() {
-  let r = Math.random() * TOTAL_W;
-  for (const s of SYMBOLS) { r -= s.w; if (r <= 0) return s.sym; }
-  return SYMBOLS[SYMBOLS.length - 1].sym;
-}
+  // --- Discord SDK auth ---
+  let accessToken = null;
+  let userInfo = null;
+  const discordSdk = new window.DiscordSDK(CLIENT_ID);
 
-// ponytail: balance is local-only for now; upgrade to server auth in Phase 2
-let balance = 10000;
-const MAX_BET = 150000;
-let spinning = false;
+  try {
+    await discordSdk.ready();
+    const { code } = await discordSdk.commands.authorize({
+      client_id: CLIENT_ID,
+      response_type: 'code',
+      state: '',
+      prompt: 'none',
+      scope: ['identify', 'guilds', 'guilds.members.read'],
+    });
 
-const $ = id => document.getElementById(id);
-const cells = [];
-for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) cells.push($(`c${r}${c}`));
-const cell = (r, c) => $(`c${r}${c}`);
+    // Exchange code for access token via our server
+    const tokenRes = await fetch('/api/activity/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+    });
+    const tokenData = await tokenRes.json();
+    if (!tokenData.access_token) throw new Error('Token exchange failed');
+    accessToken = tokenData.access_token;
 
-function updateBal() { $('balance-display').textContent = balance.toLocaleString('en').replace(/,/g, ''); }
+    // Authenticate with Discord SDK
+    await discordSdk.commands.authenticate({ access_token: accessToken });
 
-// Paylines: 3 rows + 2 diagonals
-function getPaylines(grid) {
-  return [
-    { name: 'Baris Atas',       c: [grid[0][0], grid[0][1], grid[0][2]] },
-    { name: 'Baris Tengah',     c: [grid[1][0], grid[1][1], grid[1][2]] },
-    { name: 'Baris Bawah',      c: [grid[2][0], grid[2][1], grid[2][2]] },
-    { name: 'Diagonal ╲',       c: [grid[0][0], grid[1][1], grid[2][2]] },
-    { name: 'Diagonal ╱',       c: [grid[2][0], grid[1][1], grid[0][2]] },
-  ];
-}
+    // Get user info + balance from our backend
+    const meRes = await fetch('/api/activity/me', {
+      headers: { Authorization: 'Bearer ' + accessToken },
+    });
+    userInfo = await meRes.json();
 
-function setCell(r, c, sym) { cell(r, c).textContent = sym; }
-function setCellClass(r, c, cls) { cell(r, c).className = 'slot-cell' + (cls ? ' ' + cls : ''); }
-
-async function spin() {
-  if (spinning) return;
-  const bet = parseInt($('bet-input').value, 10);
-  if (!bet || bet <= 0) return showResult('Masukkan taruhan yang valid!', 'lose-text');
-  if (bet > MAX_BET) return showResult(`Taruhan maksimal ${MAX_BET} Coin`, 'lose-text');
-  if (bet > balance) return showResult('Saldo tidak cukup!', 'lose-text');
-
-  spinning = true;
-  $('spin-btn').disabled = true;
-  $('slot-result').textContent = '';
-  $('slot-result').className = 'slot-result';
-  cells.forEach(c => c.className = 'slot-cell');
-
-  // Pre-determine results
-  const grid = [[rndSym(), rndSym(), rndSym()],
-                [rndSym(), rndSym(), rndSym()],
-                [rndSym(), rndSym(), rndSym()]];
-
-  // Animate: spin all, then stop column by column
-  const delay = ms => new Promise(r => setTimeout(r, ms));
-
-  // Spin phase
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) setCellClass(r, c, 'spinning');
-
-  for (let tick = 0; tick < 6; tick++) {
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) setCell(r, c, rndSym());
-    await delay(100);
+    $('user-bar').textContent = `👤 ${userInfo.username} · 💰 ${userInfo.balance} Coin`;
+    $('balance-display').textContent = String(userInfo.balance);
+    $('auth-status').style.display = 'none';
+    $('lobby').classList.remove('hidden');
+  } catch (e) {
+    console.error('Auth error:', e);
+    $('auth-status').innerHTML = `<p>❌ Gagal login: ${e.message || e}</p><p style="margin-top:8px;font-size:12px">Pastikan CLIENT_SECRET diatur di server.</p>`;
+    return;
   }
 
-  // Stop col 0
-  for (let r = 0; r < 3; r++) { setCell(r, 0, grid[r][0]); setCellClass(r, 0, ''); }
-  for (let tick = 0; tick < 4; tick++) {
-    for (let r = 0; r < 3; r++) { setCell(r, 1, rndSym()); setCell(r, 2, rndSym()); }
-    await delay(100);
+  // --- API helper ---
+  async function api(path, body) {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
+      body: JSON.stringify(body),
+    });
+    return res.json();
   }
 
-  // Stop col 1
-  for (let r = 0; r < 3; r++) { setCell(r, 1, grid[r][1]); setCellClass(r, 1, ''); }
-  for (let tick = 0; tick < 3; tick++) {
-    for (let r = 0; r < 3; r++) setCell(r, 2, rndSym());
-    await delay(100);
-  }
-
-  // Stop col 2
-  for (let r = 0; r < 3; r++) { setCell(r, 2, grid[r][2]); setCellClass(r, 2, ''); }
-
-  await delay(200);
-
-  // Evaluate paylines
-  const paylines = getPaylines(grid);
-  const wins = paylines.filter(p => p.c[0] === p.c[1] && p.c[1] === p.c[2]);
-  const totalMult = wins.reduce((s, p) => s + MULT_MAP[p.c[0]], 0);
-  const payout = Math.floor(bet * totalMult);
-  const net = payout - bet;
-  balance += net;
-  updateBal();
-
-  // Highlight winning cells
-  if (wins.length > 0) {
-    const winPositions = new Set();
-    for (const w of wins) {
-      const name = w.name;
-      if (name.includes('Atas'))   [0,1,2].forEach(c => winPositions.add('0'+c));
-      if (name.includes('Tengah')) [0,1,2].forEach(c => winPositions.add('1'+c));
-      if (name.includes('Bawah')) [0,1,2].forEach(c => winPositions.add('2'+c));
-      if (name === 'Diagonal ╲')  ['00','11','22'].forEach(p => winPositions.add(p));
-      if (name === 'Diagonal ╱')  ['20','11','02'].forEach(p => winPositions.add(p));
+  async function refreshBalance() {
+    const meRes = await fetch('/api/activity/me', {
+      headers: { Authorization: 'Bearer ' + accessToken },
+    });
+    const data = await meRes.json();
+    if (data.balance !== undefined) {
+      userInfo.balance = data.balance;
+      $('balance-display').textContent = String(data.balance);
+      $('user-bar').textContent = `👤 ${userInfo.username} · 💰 ${data.balance} Coin`;
     }
-    for (const pos of winPositions) setCellClass(+pos[0], +pos[1], 'win');
-
-    const detail = wins.map(w => `${w.name} (${w.c[0]} ×${MULT_MAP[w.c[0]]})`).join(', ');
-    showResult(`🎉 Menang! ${detail} — +${payout} Coin`, 'win-text');
-  } else {
-    showResult(`😔 Kalah — -${bet} Coin`, 'lose-text');
   }
 
-  spinning = false;
-  $('spin-btn').disabled = false;
-}
+  // --- Symbols for visual animation only (results come from server) ---
+  const SYMS = ['🍒','🍋','🍇','⭐','🌙','💎'];
+  const MULT = {'🍒':2,'🍋':3,'🍇':4,'⭐':6,'🌙':8,'💎':12};
+  function rndSym() { return SYMS[Math.floor(Math.random() * SYMS.length)]; }
+  const cell = (r,c) => $(`c${r}${c}`);
+  const cells = [];
+  for (let r=0;r<3;r++) for(let c=0;c<3;c++) cells.push(cell(r,c));
+  function setCell(r,c,s) { cell(r,c).textContent=s; }
+  function setCellClass(r,c,cls) { cell(r,c).className='slot-cell'+(cls?' '+cls:''); }
 
-function showResult(text, cls) {
-  $('slot-result').textContent = text;
-  $('slot-result').className = 'slot-result ' + (cls || '');
-}
+  let spinning = false;
 
-// --- Paytable display ---
-function renderPaytable() {
-  $('slot-info').innerHTML = SYMBOLS.map(s =>
-    `<div class="slot-info-item"><div class="sym">${s.sym}</div><div class="mult">×${s.mult}</div></div>`
-  ).join('');
-}
+  async function spin() {
+    if (spinning) return;
+    const bet = parseInt($('bet-input').value, 10);
+    if (!bet || bet <= 0) return showResult('Masukkan taruhan yang valid!', 'lose-text');
+    if (bet > 150000) return showResult('Taruhan maksimal 150000 Coin', 'lose-text');
+    if (bet > userInfo.balance) return showResult('Saldo tidak cukup!', 'lose-text');
 
-// --- Navigation ---
-function showLobby() {
-  $('lobby').classList.remove('hidden');
-  $('slot-game').classList.remove('visible');
-  history.replaceState(null, '', location.pathname);
-}
+    spinning = true;
+    $('spin-btn').disabled = true;
+    $('slot-result').textContent = '';
+    $('slot-result').className = 'slot-result';
+    cells.forEach(c => c.className = 'slot-cell');
 
-function showSlots() {
-  $('lobby').classList.add('hidden');
-  $('slot-game').classList.add('visible');
-  updateBal();
-  renderPaytable();
-  history.replaceState(null, '', '?game=slots');
-}
+    const delay = ms => new Promise(r => setTimeout(r, ms));
 
-document.querySelectorAll('.game-card').forEach(card => {
-  card.addEventListener('click', () => {
-    if (card.dataset.game === 'slots') showSlots();
+    // Start animation + API call in parallel
+    for (let r=0;r<3;r++) for(let c=0;c<3;c++) setCellClass(r,c,'spinning');
+
+    const apiPromise = api('/api/activity/slots', { bet });
+
+    // Visual spin animation
+    for (let t=0;t<8;t++) {
+      for (let r=0;r<3;r++) for(let c=0;c<3;c++) setCell(r,c,rndSym());
+      await delay(90);
+    }
+
+    // Wait for server result
+    const result = await apiPromise;
+
+    if (result.error) {
+      for (let r=0;r<3;r++) for(let c=0;c<3;c++) setCellClass(r,c,'');
+      showResult('❌ ' + result.error, 'lose-text');
+      spinning = false;
+      $('spin-btn').disabled = false;
+      await refreshBalance();
+      return;
+    }
+
+    // Stop col 0
+    for (let r=0;r<3;r++) { setCell(r,0,result.grid[r][0]); setCellClass(r,0,''); }
+    for (let t=0;t<4;t++) {
+      for (let r=0;r<3;r++) { setCell(r,1,rndSym()); setCell(r,2,rndSym()); }
+      await delay(90);
+    }
+    // Stop col 1
+    for (let r=0;r<3;r++) { setCell(r,1,result.grid[r][1]); setCellClass(r,1,''); }
+    for (let t=0;t<3;t++) {
+      for (let r=0;r<3;r++) setCell(r,2,rndSym());
+      await delay(90);
+    }
+    // Stop col 2
+    for (let r=0;r<3;r++) { setCell(r,2,result.grid[r][2]); setCellClass(r,2,''); }
+
+    await delay(200);
+
+    // Highlight winning cells
+    if (result.wins && result.wins.length > 0) {
+      const wp = new Set();
+      for (const w of result.wins) {
+        if (w.includes('Atas'))   [0,1,2].forEach(c => wp.add('0'+c));
+        if (w.includes('Tengah')) [0,1,2].forEach(c => wp.add('1'+c));
+        if (w.includes('Bawah')) [0,1,2].forEach(c => wp.add('2'+c));
+        if (w === 'Diagonal ╲')  ['00','11','22'].forEach(p => wp.add(p));
+        if (w === 'Diagonal ╱')  ['20','11','02'].forEach(p => wp.add(p));
+      }
+      for (const pos of wp) setCellClass(+pos[0],+pos[1],'win');
+      showResult(`🎉 Menang! +${result.payout} Coin`, 'win-text');
+    } else {
+      showResult(`😔 Kalah — -${bet} Coin`, 'lose-text');
+    }
+
+    // Update balance from server
+    userInfo.balance = result.balance;
+    $('balance-display').textContent = String(result.balance);
+    $('user-bar').textContent = `👤 ${userInfo.username} · 💰 ${result.balance} Coin`;
+
+    spinning = false;
+    $('spin-btn').disabled = false;
+  }
+
+  function showResult(text, cls) {
+    $('slot-result').textContent = text;
+    $('slot-result').className = 'slot-result ' + (cls || '');
+  }
+
+  function renderPaytable() {
+    $('slot-info').innerHTML = [
+      {s:'🍒',m:2},{s:'🍋',m:3},{s:'🍇',m:4},{s:'⭐',m:6},{s:'🌙',m:8},{s:'💎',m:12}
+    ].map(x => `<div class="slot-info-item"><div class="sym">${x.s}</div><div class="mult">×${x.m}</div></div>`).join('');
+  }
+
+  // --- Navigation ---
+  function showLobby() {
+    $('lobby').classList.remove('hidden');
+    $('slot-game').classList.remove('visible');
+    history.replaceState(null,'',location.pathname);
+  }
+  function showSlots() {
+    $('lobby').classList.add('hidden');
+    $('slot-game').classList.add('visible');
+    renderPaytable();
+    history.replaceState(null,'','?game=slots');
+  }
+
+  document.querySelectorAll('.game-card').forEach(card => {
+    card.addEventListener('click', () => {
+      if (card.dataset.game === 'slots') showSlots();
+    });
   });
-});
-$('back-btn').addEventListener('click', showLobby);
-$('spin-btn').addEventListener('click', spin);
-
-// Allow Enter key on bet input
-$('bet-input').addEventListener('keydown', e => { if (e.key === 'Enter') spin(); });
-
-// Auto-open game from URL param
-if (new URLSearchParams(location.search).get('game') === 'slots') showSlots();
+  $('back-btn').addEventListener('click', showLobby);
+  $('spin-btn').addEventListener('click', spin);
+  $('bet-input').addEventListener('keydown', e => { if (e.key==='Enter') spin(); });
+  if (new URLSearchParams(location.search).get('game') === 'slots') showSlots();
+})();
 </script>
 </body>
 </html>

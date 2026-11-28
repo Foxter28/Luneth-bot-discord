@@ -104,6 +104,134 @@ const server = http.createServer(async (req, res) => {
   }
   const pathname = url.pathname;
 
+  // --- Activity: OAuth2 token exchange ---
+  // Discord SDK sends the code here; we exchange for access_token and cache it.
+  if (pathname === '/api/activity/token' && req.method === 'POST') {
+    let body = '';
+    req.on('data', c => { body += c; if (body.length > 4096) req.destroy(); });
+    req.on('end', async () => {
+      try {
+        const { code } = JSON.parse(body || '{}');
+        if (!code) { res.writeHead(400, {'Content-Type':'application/json'}); res.end(JSON.stringify({error:'missing code'})); return; }
+        const params = new URLSearchParams({
+          client_id: process.env.CLIENT_ID || '1347890424919887892',
+          client_secret: process.env.CLIENT_SECRET || '',
+          grant_type: 'authorization_code',
+          code,
+        });
+        const r = await fetch('https://discord.com/api/v10/oauth2/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: params.toString(),
+        });
+        const j = await r.json();
+        if (!r.ok) { res.writeHead(400, {'Content-Type':'application/json'}); res.end(JSON.stringify(j)); return; }
+        res.writeHead(200, {'Content-Type':'application/json'});
+        res.end(JSON.stringify({ access_token: j.access_token }));
+      } catch {
+        res.writeHead(500, {'Content-Type':'application/json'});
+        res.end(JSON.stringify({error:'server error'}));
+      }
+    });
+    return;
+  }
+
+  // --- Activity: get balance for authenticated user ---
+  if (pathname === '/api/activity/me' && req.method === 'GET') {
+    const authHeader = req.headers['authorization'] || '';
+    const token = authHeader.replace(/^Bearer\s+/i, '');
+    if (!token) { res.writeHead(401, {'Content-Type':'application/json'}); res.end(JSON.stringify({error:'no token'})); return; }
+    try {
+      // Resolve Discord user from their access token
+      const me = await (await fetch('https://discord.com/api/v10/users/@me', {
+        headers: { Authorization: `Bearer ${token}` },
+      })).json();
+      if (!me.id) { res.writeHead(401, {'Content-Type':'application/json'}); res.end(JSON.stringify({error:'invalid token'})); return; }
+      const db = require('./database');
+      const user = await db.getUser(me.id);
+      res.writeHead(200, {'Content-Type':'application/json', 'Cache-Control':'no-cache'});
+      res.end(JSON.stringify({ id: me.id, username: me.username, balance: user.balance }));
+    } catch (e) {
+      console.error('[activity/me]', e.message);
+      res.writeHead(500, {'Content-Type':'application/json'});
+      res.end(JSON.stringify({error:'server error'}));
+    }
+    return;
+  }
+
+  // --- Activity: play slots (server-authoritative spin) ---
+  if (pathname === '/api/activity/slots' && req.method === 'POST') {
+    const authHeader = req.headers['authorization'] || '';
+    const token = authHeader.replace(/^Bearer\s+/i, '');
+    if (!token) { res.writeHead(401, {'Content-Type':'application/json'}); res.end(JSON.stringify({error:'no token'})); return; }
+    let body = '';
+    req.on('data', c => { body += c; if (body.length > 4096) req.destroy(); });
+    req.on('end', async () => {
+      try {
+        const { bet } = JSON.parse(body || '{}');
+        const betN = parseInt(bet, 10);
+        if (!betN || betN <= 0 || betN > 150000) {
+          res.writeHead(400, {'Content-Type':'application/json'});
+          res.end(JSON.stringify({error:'invalid bet (1–150000)'}));
+          return;
+        }
+
+        // Verify user identity
+        const me = await (await fetch('https://discord.com/api/v10/users/@me', {
+          headers: { Authorization: `Bearer ${token}` },
+        })).json();
+        if (!me.id) { res.writeHead(401, {'Content-Type':'application/json'}); res.end(JSON.stringify({error:'invalid token'})); return; }
+
+        const db = require('./database');
+        const user = await db.getUser(me.id);
+        if (user.balance < betN) {
+          res.writeHead(400, {'Content-Type':'application/json'});
+          res.end(JSON.stringify({error:'insufficient balance', balance: user.balance}));
+          return;
+        }
+
+        // Server-side RNG (same logic as slots.js)
+        const SYMBOLS = [
+          { sym: '🍒', mult: 2,  w: 34 },
+          { sym: '🍋', mult: 3,  w: 26 },
+          { sym: '🍇', mult: 4,  w: 17 },
+          { sym: '⭐', mult: 6,  w: 11 },
+          { sym: '🌙', mult: 8,  w: 6  },
+          { sym: '💎', mult: 12, w: 6  },
+        ];
+        const TOTAL_W = SYMBOLS.reduce((s, x) => s + x.w, 0);
+        const MULT_MAP = Object.fromEntries(SYMBOLS.map(s => [s.sym, s.mult]));
+        function rndSym() {
+          let r = Math.random() * TOTAL_W;
+          for (const s of SYMBOLS) { r -= s.w; if (r <= 0) return s.sym; }
+          return SYMBOLS[SYMBOLS.length - 1].sym;
+        }
+        const grid = Array.from({length:3}, () => [rndSym(),rndSym(),rndSym()]);
+        const paylines = [
+          {name:'Baris Atas',    c:[grid[0][0],grid[0][1],grid[0][2]]},
+          {name:'Baris Tengah',  c:[grid[1][0],grid[1][1],grid[1][2]]},
+          {name:'Baris Bawah',   c:[grid[2][0],grid[2][1],grid[2][2]]},
+          {name:'Diagonal ╲',   c:[grid[0][0],grid[1][1],grid[2][2]]},
+          {name:'Diagonal ╱',   c:[grid[2][0],grid[1][1],grid[0][2]]},
+        ];
+        const wins = paylines.filter(p => p.c[0]===p.c[1] && p.c[1]===p.c[2]);
+        const totalMult = wins.reduce((s,p) => s + MULT_MAP[p.c[0]], 0);
+        const payout = Math.floor(betN * totalMult);
+        const net = payout - betN;
+        await db.updateBalance(me.id, net);
+        const updated = await db.getUser(me.id);
+
+        res.writeHead(200, {'Content-Type':'application/json'});
+        res.end(JSON.stringify({ grid, wins: wins.map(w=>w.name), payout, net, balance: updated.balance }));
+      } catch (e) {
+        console.error('[activity/slots]', e.message);
+        res.writeHead(500, {'Content-Type':'application/json'});
+        res.end(JSON.stringify({error:'server error'}));
+      }
+    });
+    return;
+  }
+
   // --- Discord widget proxy (server-side, no secret exposed) ---
   if (pathname === '/api/widget') {
     return serveWidget(res);
