@@ -1,6 +1,29 @@
-const { SlashCommandBuilder, PermissionFlagsBits, ChannelType } = require('discord.js');
+const {
+  SlashCommandBuilder,
+  PermissionFlagsBits,
+  ChannelType,
+  EmbedBuilder,
+  REST,
+  Routes,
+} = require('discord.js');
 
-const ACTIVITY_URL = process.env.ACTIVITY_URL || `${process.env.RENDER_EXTERNAL_URL || 'https://discord-economy-bot-3yyt.onrender.com'}/activity`;
+const GAME_EMOJI = {
+  lobby: '🏠',
+  slots: '🎰',
+  coinflip: '🪙',
+  mines: '💣',
+  rpg: '⚔️',
+};
+
+const GAME_LABEL = {
+  lobby: 'Lobby (pilih di dalam Activity)',
+  slots: 'Slot Mini',
+  coinflip: 'Coin Flip',
+  mines: 'Mines',
+  rpg: 'RPG Quest',
+};
+
+const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -54,11 +77,47 @@ module.exports = {
       });
     }
 
-    // Future phases will call the Activity invite endpoint here.
-    // Phase 0 only returns the configured Activity URL so the portal setup can be verified.
-    return interaction.reply({
-      content: `🌙 **Luneth Arcade**\n\nActivity URL:\n\`${ACTIVITY_URL}\`\n\nVoice target: <#${voiceChannel.id}>\n\n> *Phase 0: Activity invite creation will be implemented next.*`,
-      flags: 64,
-    });
+    const game = interaction.options?.getString ? interaction.options.getString('game') || 'lobby' : 'lobby';
+
+    if (!process.env.CLIENT_ID || !process.env.DISCORD_TOKEN) {
+      return interaction.reply({
+        content: '❌ Konfigurasi CLIENT_ID atau DISCORD_TOKEN belum lengkap.',
+        flags: 64,
+      });
+    }
+
+    try {
+      // Create an Activity invite (target_type 2 = Embedded Application).
+      // The bot needs USE_EMBEDDED_ACTIVITIES permission for this to work.
+      const invite = await rest.post(Routes.channelInvites(voiceChannel.id), {
+        body: {
+          target_type: 2,
+          target_application_id: process.env.CLIENT_ID,
+          max_age: 0,
+        },
+      });
+
+      const inviteUrl = `https://discord.gg/${invite.code}`;
+
+      const embed = new EmbedBuilder()
+        .setColor(0x5865f2)
+        .setTitle('🎮 Luneth Arcade')
+        .setDescription(
+          `Activity berhasil dibuat untuk <#${voiceChannel.id}>!\n\n` +
+          `**Game:** ${GAME_EMOJI[game] || '🎮'} ${GAME_LABEL[game] || game}\n\n` +
+          `👉 **Klik link ini untuk masuk:**\n${inviteUrl}\n\n` +
+          `> *Atau gunakan tombol 🚀 Activities di voice channel.*`
+        )
+        .setFooter({ text: 'Luneth Arcade · Phase 1' })
+        .setTimestamp();
+
+      return interaction.reply({ embeds: [embed] });
+    } catch (err) {
+      console.error('❌ Failed to create Activity invite:', err?.message || err);
+      return interaction.reply({
+        content: '❌ Gagal membuat Activity invite. Pastikan bot memiliki izin **Use Embedded Activities** di server.',
+        flags: 64,
+      });
+    }
   },
 };

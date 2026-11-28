@@ -7,12 +7,14 @@
   <style>
     :root {
       color-scheme: dark;
+      --bg: #0b0f1e;
+      --panel: rgba(255, 255, 255, 0.04);
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #eef2ff;
+      --muted: #9aa6d4;
+      --accent: #818cf8;
     }
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       min-height: 100vh;
       display: flex;
@@ -20,44 +22,50 @@
       justify-content: center;
       background: radial-gradient(circle at 50% 20%, #1e2a4a 0%, #0b0f1e 60%, #05070d 100%);
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      color: #eef2ff;
+      color: var(--text);
       padding: 24px;
     }
-    .card {
-      text-align: center;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 24px;
-      padding: 48px 40px;
-      max-width: 520px;
-      width: 100%;
-      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+    .shell { width: 100%; max-width: 760px; }
+    header { text-align: center; margin-bottom: 28px; }
+    .moon { font-size: 56px; animation: float 3s ease-in-out infinite; }
+    h1 { margin-top: 10px; font-size: 30px; letter-spacing: 0.5px; }
+    .subtitle { margin-top: 8px; color: var(--muted); font-size: 15px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
     }
-    .moon {
-      font-size: 72px;
-      line-height: 1;
-      animation: float 3s ease-in-out infinite;
+    .game-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
     }
-    h1 {
-      margin-top: 16px;
-      font-size: 28px;
-      letter-spacing: 0.5px;
+    .game-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(129, 140, 248, 0.55);
+      background: rgba(255, 255, 255, 0.06);
     }
-    p {
-      margin-top: 12px;
-      color: #b8c3e8;
-      font-size: 15px;
-      line-height: 1.6;
-    }
-    .badge {
+    .game-card .icon { font-size: 40px; }
+    .game-card h2 { margin-top: 12px; font-size: 19px; }
+    .game-card p { margin-top: 8px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .game-card .tag {
       display: inline-block;
-      margin-top: 24px;
-      padding: 8px 14px;
+      margin-top: 14px;
+      padding: 5px 10px;
       border-radius: 999px;
-      font-size: 13px;
+      font-size: 11px;
       color: #a5b4fc;
       background: rgba(99, 102, 241, 0.12);
-      border: 1px solid rgba(99, 102, 241, 0.35);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+    }
+    footer {
+      margin-top: 26px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
     }
     @keyframes float {
       0%, 100% { transform: translateY(0); }
@@ -66,14 +74,56 @@
   </style>
 </head>
 <body>
-  <main class="card">
-    <div class="moon">🌙</div>
-    <h1>Hello Luneth!</h1>
-    <p>
-      Luneth Arcade is alive. This is the Phase 0 Activity placeholder —
-      the lobby and games will be built on top of this page.
-    </p>
-    <span class="badge">Activity URL connected ✓</span>
+  <main class="shell">
+    <header>
+      <div class="moon">🌙</div>
+      <h1>Luneth Arcade</h1>
+      <p class="subtitle">Pilih game untuk mulai mengumpulkan Coin Luneth.</p>
+    </header>
+
+    <section class="grid">
+      <article class="game-card" data-game="slots">
+        <div class="icon">🎰</div>
+        <h2>Slot Mini</h2>
+        <p>Putar mesin slot 3×3, raih payline, dan menangkan koin.</p>
+        <span class="tag">Segera hadir</span>
+      </article>
+
+      <article class="game-card" data-game="coinflip">
+        <div class="icon">🪙</div>
+        <h2>Coin Flip</h2>
+        <p>Tebak kepala atau ekor untuk menggandakan taruhanmu.</p>
+        <span class="tag">Segera hadir</span>
+      </article>
+
+      <article class="game-card" data-game="mines">
+        <div class="icon">💣</div>
+        <h2>Mines</h2>
+        <p>Buka peti berlian tanpa kena bom, lalu cash out tepat waktu.</p>
+        <span class="tag">Segera hadir</span>
+      </article>
+
+      <article class="game-card" data-game="rpg">
+        <div class="icon">⚔️</div>
+        <h2>RPG Quest</h2>
+        <p>Co-op dungeon: pilih kelas, lawan monster, kalahkan boss.</p>
+        <span class="tag">Segera hadir</span>
+      </article>
+    </section>
+
+    <footer>Phase 1 · Lobby belum terhubung ke backend. Login & sinkronisasi hadir di Phase 2.</footer>
   </main>
+
+  <script>
+    document.querySelectorAll('.game-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const game = card.dataset.game;
+        const url = new URL(window.location.href);
+        url.searchParams.set('game', game);
+        window.history.replaceState(null, '', url.toString());
+        card.style.borderColor = 'rgba(129, 140, 248, 0.9)';
+      });
+    });
+  </script>
 </body>
 </html>
