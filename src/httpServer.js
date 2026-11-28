@@ -198,12 +198,19 @@ const server = http.createServer(async (req, res) => {
     return serveIndex(res);
   }
 
-  // --- Discord Activity entry (Phase 0 placeholder -> future lobby) ---
-  if (pathname === '/activity' || pathname === '/activity/') {
-    const activityPath = path.join(PUBLIC_DIR, 'activity', 'index.html');
+  // --- Discord Activity entry ---
+  // Discord requires COOP/COEP headers for the activity iframe to load.
+  if (pathname.startsWith('/activity')) {
+    const sub = pathname === '/activity' || pathname === '/activity/' ? 'index.html' : pathname.slice('/activity/'.length);
+    const activityPath = path.join(PUBLIC_DIR, 'activity', sub || 'index.html');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
     if (fs.existsSync(activityPath)) {
       return serveFile(res, activityPath);
     }
+    // Fallback: serve index.html for SPA routing
+    const indexPath = path.join(PUBLIC_DIR, 'activity', 'index.html');
+    if (fs.existsSync(indexPath)) return serveFile(res, indexPath);
   }
 
   // --- Bot Guide page route ---
