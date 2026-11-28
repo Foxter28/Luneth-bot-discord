@@ -87,6 +87,21 @@ module.exports = {
     }
 
     try {
+      // Diagnostic: make sure the bot token belongs to the SAME application as CLIENT_ID.
+      // A mismatch is a common cause of GUILD_INVITE_INVALID_APPLICATION.
+      const currentApp = await rest.get(Routes.oauth2CurrentApplication());
+      const botAppId = currentApp?.id;
+      if (botAppId !== process.env.CLIENT_ID) {
+        return interaction.reply({
+          content:
+            `❌ **CLIENT_ID tidak cocok dengan token bot!**\n\n` +
+            `- Token bot milik aplikasi: \`${botAppId}\`\n` +
+            `- CLIENT_ID di .env: \`${process.env.CLIENT_ID}\`\n\n` +
+            `Aktifkan Activities di aplikasi yang SAMA dengan token bot (aplikasi \`${botAppId}\`), atau samakan CLIENT_ID dengan \`${botAppId}\`.`,
+          flags: 64,
+        });
+      }
+
       // Create an Activity invite (target_type 2 = Embedded Application).
       // The bot needs USE_EMBEDDED_ACTIVITIES permission for this to work.
       const invite = await rest.post(Routes.channelInvites(voiceChannel.id), {
@@ -113,9 +128,10 @@ module.exports = {
 
       return interaction.reply({ embeds: [embed] });
     } catch (err) {
-      console.error('❌ Failed to create Activity invite:', err?.message || err);
+      const detail = err?.message || String(err);
+      console.error('❌ Failed to create Activity invite:', detail);
       return interaction.reply({
-        content: '❌ Gagal membuat Activity invite. Pastikan bot memiliki izin **Use Embedded Activities** di server.',
+        content: `❌ Gagal membuat Activity invite.\n\`\`\`\n${detail}\n\`\`\``,
         flags: 64,
       });
     }
