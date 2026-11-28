@@ -198,6 +198,14 @@ const server = http.createServer(async (req, res) => {
     return serveIndex(res);
   }
 
+  // --- Discord Activity entry (Phase 0 placeholder -> future lobby) ---
+  if (pathname === '/activity' || pathname === '/activity/') {
+    const activityPath = path.join(PUBLIC_DIR, 'activity', 'index.html');
+    if (fs.existsSync(activityPath)) {
+      return serveFile(res, activityPath);
+    }
+  }
+
   // --- Bot Guide page route ---
   if (pathname === '/guide' || pathname === '/guide.html' || pathname === '/luneth') {
     const guidePath = path.join(PUBLIC_DIR, 'guide.html');

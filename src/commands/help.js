@@ -178,6 +178,14 @@ const COMMAND_INFO = [
         note: 'Admin only',
     },
     {
+        name: 'activity',
+        category: 'admin',
+        emoji: '🎮',
+        usage: 'activity create [game] [channel]',
+        desc: 'Create a Luneth Arcade Activity session for a voice channel.',
+        note: 'Admin only · Activity feature',
+    },
+    {
         name: 'open',
         category: 'shop',
         emoji: '🗝️',
