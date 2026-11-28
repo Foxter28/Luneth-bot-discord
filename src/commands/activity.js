@@ -25,6 +25,12 @@ const GAME_LABEL = {
 
 const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
 
+// The Activity app can be a different application from the bot itself
+// (the bot only creates the invite; the embedded app is what launches).
+// Official production bot/app: "Foxter's" = 1347890424919887892.
+// ACTIVITY_APP_ID lets Render override it, but we never depend on the local .env.
+const ACTIVITY_APP_ID = process.env.ACTIVITY_APP_ID || '1347890424919887892';
+
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('activity')
@@ -91,13 +97,14 @@ module.exports = {
       // A mismatch is a common cause of GUILD_INVITE_INVALID_APPLICATION.
       const currentApp = await rest.get(Routes.oauth2CurrentApplication());
       const botAppId = currentApp?.id;
-      if (botAppId !== process.env.CLIENT_ID) {
+      if (botAppId !== process.env.CLIENT_ID && botAppId !== ACTIVITY_APP_ID) {
         return interaction.reply({
           content:
-            `❌ **CLIENT_ID tidak cocok dengan token bot!**\n\n` +
+            `❌ **Token bot tidak cocok dengan CLIENT_ID maupun ACTIVITY_APP_ID!**\n\n` +
             `- Token bot milik aplikasi: \`${botAppId}\`\n` +
-            `- CLIENT_ID di .env: \`${process.env.CLIENT_ID}\`\n\n` +
-            `Aktifkan Activities di aplikasi yang SAMA dengan token bot (aplikasi \`${botAppId}\`), atau samakan CLIENT_ID dengan \`${botAppId}\`.`,
+            `- CLIENT_ID: \`${process.env.CLIENT_ID}\`\n` +
+            `- ACTIVITY_APP_ID: \`${ACTIVITY_APP_ID}\`\n\n` +
+            `Samakan konfigurasinya dulu.`,
           flags: 64,
         });
       }
@@ -107,7 +114,7 @@ module.exports = {
       const invite = await rest.post(Routes.channelInvites(voiceChannel.id), {
         body: {
           target_type: 2,
-          target_application_id: process.env.CLIENT_ID,
+          target_application_id: ACTIVITY_APP_ID,
           max_age: 0,
         },
       });
