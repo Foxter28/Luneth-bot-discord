@@ -8,69 +8,64 @@
     :root {
       color-scheme: dark;
       --bg: #0b0f1e;
-      --panel: rgba(255, 255, 255, 0.04);
-      --border: rgba(255, 255, 255, 0.08);
+      --panel: rgba(255,255,255,0.04);
+      --border: rgba(255,255,255,0.08);
       --text: #eef2ff;
       --muted: #9aa6d4;
       --accent: #818cf8;
+      --win: #34d399;
+      --lose: #f87171;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle at 50% 20%, #1e2a4a 0%, #0b0f1e 60%, #05070d 100%);
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      color: var(--text);
-      padding: 24px;
-    }
-    .shell { width: 100%; max-width: 760px; }
-    header { text-align: center; margin-bottom: 28px; }
-    .moon { font-size: 56px; animation: float 3s ease-in-out infinite; }
-    h1 { margin-top: 10px; font-size: 30px; letter-spacing: 0.5px; }
-    .subtitle { margin-top: 8px; color: var(--muted); font-size: 15px; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
-    }
-    .game-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 24px;
-      cursor: pointer;
-      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
-    }
-    .game-card:hover {
-      transform: translateY(-3px);
-      border-color: rgba(129, 140, 248, 0.55);
-      background: rgba(255, 255, 255, 0.06);
-    }
-    .game-card .icon { font-size: 40px; }
-    .game-card h2 { margin-top: 12px; font-size: 19px; }
-    .game-card p { margin-top: 8px; color: var(--muted); font-size: 13px; line-height: 1.5; }
-    .game-card .tag {
-      display: inline-block;
-      margin-top: 14px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      color: #a5b4fc;
-      background: rgba(99, 102, 241, 0.12);
-      border: 1px solid rgba(99, 102, 241, 0.3);
-    }
-    footer {
-      margin-top: 26px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 12px;
-    }
-    @keyframes float {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-8px); }
-    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 20%,#1e2a4a 0%,#0b0f1e 60%,#05070d 100%);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--text);padding:16px}
+    .shell{width:100%;max-width:760px}
+    header{text-align:center;margin-bottom:20px}
+    .moon{font-size:48px;animation:float 3s ease-in-out infinite}
+    h1{margin-top:8px;font-size:26px;letter-spacing:.5px}
+    .subtitle{margin-top:6px;color:var(--muted);font-size:14px}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+    /* --- Lobby grid --- */
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+    .game-card{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:20px;cursor:pointer;transition:transform .15s,border-color .15s,background .15s}
+    .game-card:hover{transform:translateY(-3px);border-color:rgba(129,140,248,.55);background:rgba(255,255,255,.06)}
+    .game-card .icon{font-size:36px}
+    .game-card h2{margin-top:10px;font-size:17px}
+    .game-card p{margin-top:6px;color:var(--muted);font-size:12px;line-height:1.5}
+    .game-card .tag{display:inline-block;margin-top:12px;padding:4px 9px;border-radius:999px;font-size:10px;color:#a5b4fc;background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.3)}
+    .game-card.active{border-color:#818cf8;background:rgba(129,140,248,.1)}
+    footer{margin-top:22px;text-align:center;color:var(--muted);font-size:11px}
+    .back-btn{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:10px;padding:8px 16px;color:var(--muted);cursor:pointer;font-size:13px;transition:background .15s}
+    .back-btn:hover{background:rgba(255,255,255,.1)}
+
+    /* --- Slot Machine --- */
+    .slot-wrap{display:none;text-align:center}
+    .slot-wrap.visible{display:block}
+    .slot-header{margin-bottom:16px}
+    .slot-header h2{font-size:22px;margin-top:6px}
+    .slot-balance{margin-top:6px;font-size:14px;color:var(--muted)}
+    .slot-balance span{color:var(--accent);font-weight:600}
+    .slot-machine{display:inline-grid;grid-template-columns:repeat(3,1fr);gap:4px;background:rgba(0,0,0,.35);border-radius:16px;padding:12px;border:2px solid rgba(129,140,248,.2);margin:0 auto}
+    .slot-cell{width:72px;height:72px;display:flex;align-items:center;justify-content:center;font-size:36px;background:rgba(255,255,255,.03);border-radius:10px;transition:background .3s,transform .15s}
+    .slot-cell.spinning{animation:spin-blur .12s infinite alternate}
+    .slot-cell.win{background:rgba(52,211,153,.12);transform:scale(1.08)}
+    @keyframes spin-blur{0%{opacity:1;transform:translateY(-2px)}100%{opacity:.6;transform:translateY(2px)}}
+    .slot-controls{margin-top:18px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+    .bet-input{background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-size:15px;width:140px;text-align:center;outline:none;transition:border-color .15s}
+    .bet-input:focus{border-color:var(--accent)}
+    .spin-btn{background:linear-gradient(135deg,#6366f1,#818cf8);border:none;border-radius:12px;padding:12px 28px;color:#fff;font-size:15px;font-weight:600;cursor:pointer;transition:transform .1s,opacity .15s;letter-spacing:.3px}
+    .spin-btn:hover{transform:scale(1.03)}
+    .spin-btn:active{transform:scale(.97)}
+    .spin-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+    .slot-result{margin-top:14px;font-size:15px;min-height:24px;font-weight:500}
+    .slot-result.win-text{color:var(--win)}
+    .slot-result.lose-text{color:var(--lose)}
+    .slot-info{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px;max-width:420px;margin-left:auto;margin-right:auto}
+    .slot-info-item{background:var(--panel);border-radius:10px;padding:8px;font-size:12px;color:var(--muted)}
+    .slot-info-item .sym{font-size:20px}
+    .slot-info-item .mult{color:var(--accent);font-weight:600}
+    .lobby-section{display:block}
+    .lobby-section.hidden{display:none}
   </style>
 </head>
 <body>
@@ -78,31 +73,29 @@
     <header>
       <div class="moon">🌙</div>
       <h1>Luneth Arcade</h1>
-      <p class="subtitle">Pilih game untuk mulai mengumpulkan Coin Luneth.</p>
+      <p class="subtitle">Pilih game untuk mulai bermain.</p>
     </header>
 
-    <section class="grid">
+    <!-- LOBBY -->
+    <section class="grid lobby-section" id="lobby">
       <article class="game-card" data-game="slots">
         <div class="icon">🎰</div>
         <h2>Slot Mini</h2>
         <p>Putar mesin slot 3×3, raih payline, dan menangkan koin.</p>
-        <span class="tag">Segera hadir</span>
+        <span class="tag">▶ Mainkan</span>
       </article>
-
       <article class="game-card" data-game="coinflip">
         <div class="icon">🪙</div>
         <h2>Coin Flip</h2>
         <p>Tebak kepala atau ekor untuk menggandakan taruhanmu.</p>
         <span class="tag">Segera hadir</span>
       </article>
-
       <article class="game-card" data-game="mines">
         <div class="icon">💣</div>
         <h2>Mines</h2>
         <p>Buka peti berlian tanpa kena bom, lalu cash out tepat waktu.</p>
         <span class="tag">Segera hadir</span>
       </article>
-
       <article class="game-card" data-game="rpg">
         <div class="icon">⚔️</div>
         <h2>RPG Quest</h2>
@@ -111,19 +104,205 @@
       </article>
     </section>
 
-    <footer>Phase 1 · Lobby belum terhubung ke backend. Login & sinkronisasi hadir di Phase 2.</footer>
+    <!-- SLOT MINI GAME -->
+    <section class="slot-wrap" id="slot-game">
+      <button class="back-btn" id="back-btn">← Kembali ke Lobby</button>
+      <div class="slot-header">
+        <div style="font-size:40px">🎰</div>
+        <h2>Slot Mini</h2>
+        <div class="slot-balance">Saldo: <span id="balance-display">10000</span> Coin</div>
+      </div>
+
+      <div class="slot-machine" id="slot-grid">
+        <div class="slot-cell" id="c00">🍒</div>
+        <div class="slot-cell" id="c01">🍋</div>
+        <div class="slot-cell" id="c02">🍇</div>
+        <div class="slot-cell" id="c10">⭐</div>
+        <div class="slot-cell" id="c11">🌙</div>
+        <div class="slot-cell" id="c12">💎</div>
+        <div class="slot-cell" id="c20">🍒</div>
+        <div class="slot-cell" id="c21">🍋</div>
+        <div class="slot-cell" id="c22">🍇</div>
+      </div>
+
+      <div class="slot-controls">
+        <input type="number" class="bet-input" id="bet-input" value="100" min="1" max="150000" placeholder="Bet amount" />
+        <button class="spin-btn" id="spin-btn">🎰 SPIN</button>
+      </div>
+
+      <div class="slot-result" id="slot-result"></div>
+
+      <div class="slot-info" id="slot-info"></div>
+    </section>
+
+    <footer>Luneth Arcade · v1 — Coin lokal (sinkronisasi backend hadir segera)</footer>
   </main>
 
-  <script>
-    document.querySelectorAll('.game-card').forEach((card) => {
-      card.addEventListener('click', () => {
-        const game = card.dataset.game;
-        const url = new URL(window.location.href);
-        url.searchParams.set('game', game);
-        window.history.replaceState(null, '', url.toString());
-        card.style.borderColor = 'rgba(129, 140, 248, 0.9)';
-      });
-    });
-  </script>
+<script>
+// --- Symbol table (same weights & multipliers as the Discord bot slots.js) ---
+const SYMBOLS = [
+  { sym: '🍒', mult: 2,  w: 34 },
+  { sym: '🍋', mult: 3,  w: 26 },
+  { sym: '🍇', mult: 4,  w: 17 },
+  { sym: '⭐', mult: 6,  w: 11 },
+  { sym: '🌙', mult: 8,  w: 6  },
+  { sym: '💎', mult: 12, w: 6  },
+];
+const TOTAL_W = SYMBOLS.reduce((s, x) => s + x.w, 0);
+const MULT_MAP = Object.fromEntries(SYMBOLS.map(s => [s.sym, s.mult]));
+
+function rndSym() {
+  let r = Math.random() * TOTAL_W;
+  for (const s of SYMBOLS) { r -= s.w; if (r <= 0) return s.sym; }
+  return SYMBOLS[SYMBOLS.length - 1].sym;
+}
+
+// ponytail: balance is local-only for now; upgrade to server auth in Phase 2
+let balance = 10000;
+const MAX_BET = 150000;
+let spinning = false;
+
+const $ = id => document.getElementById(id);
+const cells = [];
+for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) cells.push($(`c${r}${c}`));
+const cell = (r, c) => $(`c${r}${c}`);
+
+function updateBal() { $('balance-display').textContent = balance.toLocaleString('en').replace(/,/g, ''); }
+
+// Paylines: 3 rows + 2 diagonals
+function getPaylines(grid) {
+  return [
+    { name: 'Baris Atas',       c: [grid[0][0], grid[0][1], grid[0][2]] },
+    { name: 'Baris Tengah',     c: [grid[1][0], grid[1][1], grid[1][2]] },
+    { name: 'Baris Bawah',      c: [grid[2][0], grid[2][1], grid[2][2]] },
+    { name: 'Diagonal ╲',       c: [grid[0][0], grid[1][1], grid[2][2]] },
+    { name: 'Diagonal ╱',       c: [grid[2][0], grid[1][1], grid[0][2]] },
+  ];
+}
+
+function setCell(r, c, sym) { cell(r, c).textContent = sym; }
+function setCellClass(r, c, cls) { cell(r, c).className = 'slot-cell' + (cls ? ' ' + cls : ''); }
+
+async function spin() {
+  if (spinning) return;
+  const bet = parseInt($('bet-input').value, 10);
+  if (!bet || bet <= 0) return showResult('Masukkan taruhan yang valid!', 'lose-text');
+  if (bet > MAX_BET) return showResult(`Taruhan maksimal ${MAX_BET} Coin`, 'lose-text');
+  if (bet > balance) return showResult('Saldo tidak cukup!', 'lose-text');
+
+  spinning = true;
+  $('spin-btn').disabled = true;
+  $('slot-result').textContent = '';
+  $('slot-result').className = 'slot-result';
+  cells.forEach(c => c.className = 'slot-cell');
+
+  // Pre-determine results
+  const grid = [[rndSym(), rndSym(), rndSym()],
+                [rndSym(), rndSym(), rndSym()],
+                [rndSym(), rndSym(), rndSym()]];
+
+  // Animate: spin all, then stop column by column
+  const delay = ms => new Promise(r => setTimeout(r, ms));
+
+  // Spin phase
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) setCellClass(r, c, 'spinning');
+
+  for (let tick = 0; tick < 6; tick++) {
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) setCell(r, c, rndSym());
+    await delay(100);
+  }
+
+  // Stop col 0
+  for (let r = 0; r < 3; r++) { setCell(r, 0, grid[r][0]); setCellClass(r, 0, ''); }
+  for (let tick = 0; tick < 4; tick++) {
+    for (let r = 0; r < 3; r++) { setCell(r, 1, rndSym()); setCell(r, 2, rndSym()); }
+    await delay(100);
+  }
+
+  // Stop col 1
+  for (let r = 0; r < 3; r++) { setCell(r, 1, grid[r][1]); setCellClass(r, 1, ''); }
+  for (let tick = 0; tick < 3; tick++) {
+    for (let r = 0; r < 3; r++) setCell(r, 2, rndSym());
+    await delay(100);
+  }
+
+  // Stop col 2
+  for (let r = 0; r < 3; r++) { setCell(r, 2, grid[r][2]); setCellClass(r, 2, ''); }
+
+  await delay(200);
+
+  // Evaluate paylines
+  const paylines = getPaylines(grid);
+  const wins = paylines.filter(p => p.c[0] === p.c[1] && p.c[1] === p.c[2]);
+  const totalMult = wins.reduce((s, p) => s + MULT_MAP[p.c[0]], 0);
+  const payout = Math.floor(bet * totalMult);
+  const net = payout - bet;
+  balance += net;
+  updateBal();
+
+  // Highlight winning cells
+  if (wins.length > 0) {
+    const winPositions = new Set();
+    for (const w of wins) {
+      const name = w.name;
+      if (name.includes('Atas'))   [0,1,2].forEach(c => winPositions.add('0'+c));
+      if (name.includes('Tengah')) [0,1,2].forEach(c => winPositions.add('1'+c));
+      if (name.includes('Bawah')) [0,1,2].forEach(c => winPositions.add('2'+c));
+      if (name === 'Diagonal ╲')  ['00','11','22'].forEach(p => winPositions.add(p));
+      if (name === 'Diagonal ╱')  ['20','11','02'].forEach(p => winPositions.add(p));
+    }
+    for (const pos of winPositions) setCellClass(+pos[0], +pos[1], 'win');
+
+    const detail = wins.map(w => `${w.name} (${w.c[0]} ×${MULT_MAP[w.c[0]]})`).join(', ');
+    showResult(`🎉 Menang! ${detail} — +${payout} Coin`, 'win-text');
+  } else {
+    showResult(`😔 Kalah — -${bet} Coin`, 'lose-text');
+  }
+
+  spinning = false;
+  $('spin-btn').disabled = false;
+}
+
+function showResult(text, cls) {
+  $('slot-result').textContent = text;
+  $('slot-result').className = 'slot-result ' + (cls || '');
+}
+
+// --- Paytable display ---
+function renderPaytable() {
+  $('slot-info').innerHTML = SYMBOLS.map(s =>
+    `<div class="slot-info-item"><div class="sym">${s.sym}</div><div class="mult">×${s.mult}</div></div>`
+  ).join('');
+}
+
+// --- Navigation ---
+function showLobby() {
+  $('lobby').classList.remove('hidden');
+  $('slot-game').classList.remove('visible');
+  history.replaceState(null, '', location.pathname);
+}
+
+function showSlots() {
+  $('lobby').classList.add('hidden');
+  $('slot-game').classList.add('visible');
+  updateBal();
+  renderPaytable();
+  history.replaceState(null, '', '?game=slots');
+}
+
+document.querySelectorAll('.game-card').forEach(card => {
+  card.addEventListener('click', () => {
+    if (card.dataset.game === 'slots') showSlots();
+  });
+});
+$('back-btn').addEventListener('click', showLobby);
+$('spin-btn').addEventListener('click', spin);
+
+// Allow Enter key on bet input
+$('bet-input').addEventListener('keydown', e => { if (e.key === 'Enter') spin(); });
+
+// Auto-open game from URL param
+if (new URLSearchParams(location.search).get('game') === 'slots') showSlots();
+</script>
 </body>
 </html>
