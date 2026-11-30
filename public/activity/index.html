@@ -1105,7 +1105,7 @@ async function initAuth() {
 
     $('auth-msg').textContent = tr().stepReady;
     const closePromise = new Promise((_, reject) => { rejectOnClose = reject; });
-    discordSdk = new DiscordSDK(CLIENT_ID, { disableConsoleLogOverride: true });
+    let discordSdk = new DiscordSDK(CLIENT_ID, { disableConsoleLogOverride: true });
     // No await between constructor and ready(): the handshake must be the very next thing.
     // If HELLO arrives but READY never does, retry once via raw RPC (see rawRpc).
     const readyResult = await withTimeout(
