@@ -1189,7 +1189,8 @@ function renderStats() {
   }
 
   const coinRanks = stats?.rankings?.coins || [];
-  const myRank = coinRanks.find(r => r.name === userInfo.username)?.rank;
+  const myId = userInfo.id;
+  const myRank = coinRanks.find(r => r.id === myId)?.rank;
   $('rank-pill').textContent = L.rank(myRank ?? '—');
 
   if (stats?.quest) {
@@ -1217,8 +1218,8 @@ function renderStats() {
     $('vault-count').textContent = L.vaultCount(stats.inventory.length);
   }
 
-  renderLeaderboard('leaderboard-coins', coinRanks, userInfo.username);
-  renderLeaderboard('leaderboard-levels', stats?.rankings?.levels || [], userInfo.username, true);
+  renderLeaderboard('leaderboard-coins', coinRanks, myId);
+  renderLeaderboard('leaderboard-levels', stats?.rankings?.levels || [], myId, true);
 
   if (stats?.chronicle) {
     const iconOf = { wordle: ICONS.check, streak: ICONS.bolt, level: ICONS.clock, stamina: ICONS.anvil };
@@ -1236,7 +1237,7 @@ function renderLeaderboard(elId, rows, me, showXp = false) {
   $(elId).innerHTML = rows.map(r => {
     const pad = String(r.rank).padStart(2, '0');
     const sub = showXp ? `LV.${r.score} • ${r.xp || 0} XP` : L.live;
-    return `<div class="rank-strip${r.name === me ? ' me' : ''}">
+    return `<div class="rank-strip${r.id === me ? ' me' : ''}">
       <div class="rank-left"><div class="rank-emblem">${pad}</div>
         <div class="rank-user"><span class="rank-name">${escapeHtml(r.name)}</span><span class="rank-sub">${escapeHtml(sub)}</span></div>
       </div>

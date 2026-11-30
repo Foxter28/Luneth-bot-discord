@@ -14,7 +14,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { URL } = require('url');
-const { fetchWidget, fetchRoster, resolveMember } = require('./discordService');
+const discordService = require('./discordService');
+const { fetchWidget, fetchRoster, resolveMember } = discordService;
 const { addComment, getAll: getComments } = require('./commentStore');
 
 const PORT = process.env.PORT || 3000;
@@ -282,7 +283,12 @@ const server = http.createServer(async (req, res) => {
         db.getLevelLeaderboard(5),
         db.getStreakUser(uid).catch(() => null),
       ]);
-      const nameOf = id => (id === uid ? resolved.username : id);
+      const ids = [...new Set([...coins, ...levels].map(r => String(r.userId)))];
+      const names = new Map(await Promise.all(ids.map(async (id) => {
+        const u = await discordService.fetchDiscordUser(id);
+        return [id, u?.username || id];
+      })));
+      const nameOf = id => (id === uid ? resolved.username : names.get(String(id)) || id);
       res.writeHead(200, {'Content-Type':'application/json', 'Cache-Control':'no-cache'});
       res.end(JSON.stringify({
         profile: {
@@ -308,8 +314,8 @@ const server = http.createServer(async (req, res) => {
           return { id: r.itemId, name: item?.name || r.itemId, qty: r.quantity, category: item?.category || 'material' };
         }),
         rankings: {
-          coins: coins.map((r, i) => ({ rank: i + 1, name: nameOf(r.userId), score: r.balance })),
-          levels: levels.map((r, i) => ({ rank: i + 1, name: nameOf(r.userId), score: r.level, xp: r.xp })),
+          coins: coins.map((r, i) => ({ rank: i + 1, id: String(r.userId), name: nameOf(r.userId), score: r.balance })),
+          levels: levels.map((r, i) => ({ rank: i + 1, id: String(r.userId), name: nameOf(r.userId), score: r.level, xp: r.xp })),
         },
       }));
     } catch (e) {

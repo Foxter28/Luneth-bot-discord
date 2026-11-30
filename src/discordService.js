@@ -25,6 +25,7 @@ const siteConfig = require('./siteConfig');
 const ROSTER_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 /** @type {{ at: number, data: Object } | null} */
 let rosterCache = null;
+const userCache = new Map(); // ponytail: 5-minute in-memory TTL; add Redis when multi-instance caching is needed
 
 /**
  * @typedef {Object} NormalizedDiscordData
@@ -203,6 +204,15 @@ function fetchWidget() {
  * @returns {Promise<{id:string, username:string, avatar:string|null, banner:string|null, accentColor:string|null}|null>}
  */
 function fetchDiscordUser(userId) {
+  const cached = userCache.get(userId);
+  if (cached && Date.now() - cached.at < ROSTER_CACHE_TTL) return Promise.resolve(cached.user);
+  return fetchDiscordUserUncached(userId).then(user => {
+    userCache.set(userId, { at: Date.now(), user });
+    return user;
+  });
+}
+
+function fetchDiscordUserUncached(userId) {
   return new Promise((resolve) => {
     const token = process.env.DISCORD_TOKEN;
     if (!token) {
@@ -323,4 +333,4 @@ async function resolveMember(name) {
   }
 }
 
-module.exports = { fetchWidget, normalize, FALLBACK, fetchRoster, resolveMember };
+module.exports = { fetchWidget, normalize, FALLBACK, fetchRoster, fetchDiscordUser, resolveMember };
