@@ -68,6 +68,8 @@ const actHtml = fs.readFileSync(path.join(__dirname, '..', 'public', 'activity',
 assert.ok(!actHtml.includes('unpkg.com'), 'Activity must not depend on blocked external CDN');
 assert.ok(actHtml.includes('./sdk/index.mjs'), 'Activity must load bundled Discord SDK');
 assert.ok(!/[🎰🪙💣⚔️🍒🍋🍇⭐🌙💎👤💰🎉😔]/.test(actHtml), 'Activity must not contain Windows default emojis');
+assert.ok(/setInterval\(\(\)\s*=>\s*\{\s*void refreshBalance\(\);\s*\},\s*\d+\)/.test(actHtml), 'Activity must poll fresh balance');
+assert.ok(actHtml.includes("document.addEventListener('visibilitychange'") && actHtml.includes("window.addEventListener('focus'"), 'Activity must resync balance on focus/visibility');
 
 const run = async () => {
   // 5. Execute "lulanguage indonesia" end-to-end via prefixAdapter

@@ -559,7 +559,9 @@ async function initAuth() {
     }
 
     window.removeEventListener('message', onMsg);
+    await refreshBalance();
     renderUserBar();
+    startBalanceSync();
     $('auth-status').style.display = 'none';
     $('lobby').classList.remove('hidden');
     if (new URLSearchParams(location.search).get('game') === 'slots') showSlots();
@@ -586,15 +588,28 @@ async function api(path, body) {
 }
 
 async function refreshBalance() {
-  const meRes = await fetch('./api/activity/me', {
-    headers: { Authorization: 'Bearer ' + sessionToken },
-  });
-  const data = await meRes.json();
-  if (data.balance !== undefined) {
-    userInfo.balance = data.balance;
-    if (data.lang && TEXT[data.lang]) { lang = data.lang; applyLang(); }
-    renderUserBar();
-  }
+  if (!sessionToken || !userInfo || spinning) return;
+  try {
+    const meRes = await fetch('./api/activity/me', {
+      headers: { Authorization: 'Bearer ' + sessionToken },
+    });
+    if (!meRes.ok) return;
+    const data = await meRes.json();
+    if (data.balance !== undefined) {
+      userInfo.balance = data.balance;
+      if (data.lang && TEXT[data.lang]) { lang = data.lang; applyLang(); }
+      renderUserBar();
+    }
+  } catch { /* keep last known balance while offline */ }
+}
+
+// ponytail: 4s poll + focus refresh; swap for WebSocket push if a live channel is added.
+let balanceSyncTimer = null;
+function startBalanceSync() {
+  if (balanceSyncTimer) return;
+  balanceSyncTimer = setInterval(() => { void refreshBalance(); }, 4000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void refreshBalance(); });
+  window.addEventListener('focus', () => { void refreshBalance(); });
 }
 
 // Slot symbols (SVG icons matching slots.js keys)
