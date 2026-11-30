@@ -1,13 +1,12 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
-const { getUser, updateBalance, addItem, getStamina, spendStamina, getInventory, incrementQuest, STAMINA_MAX, STAMINA_START, STAMINA_REGEN_MS } = require('../database');
+const { addItem, updateBalance, getStamina, spendStamina, incrementQuest, STAMINA_MAX, STAMINA_REGEN_MS } = require('../database');
 const shopItems = require('../shopItems');
 const config = require('../config');
-const { formatNumber } = require('../util');
 const { resolveItem } = require('../resolveItem');
+const { tSync: T, fmtNum } = require('../i18n');
 
-const STAMINA_COST = 10; // stamina per mine
+const STAMINA_COST = 10;
 
-// Ores you can target (material items that "feel" like mining drops).
 const ORE_TARGETS = {
   lunar_stone: { id: 'lunar_stone', label: '🪨 Lunar Stone', chance: 0.5, bonus: 0 },
   silver_ingot: { id: 'silver_ingot', label: '🔩 Silver Ingot', chance: 0.35, bonus: 0 },
@@ -17,7 +16,6 @@ const ORE_TARGETS = {
   moonstone: { id: 'moonstone', label: '🌙 Moonstone', chance: 0.2, bonus: 0 },
 };
 
-// Generic random drops (any material).
 const GEN_DROPS = ['lunar_stone', 'silver_ingot', 'frost_crystal', 'moon_thread', 'magnetite', 'moonstone', 'potion_base'];
 
 function getOreList() {
@@ -29,9 +27,9 @@ function getOreList() {
     .join(' · ');
 }
 
-function fmtStamina(stamina) {
+function fmtStamina(stamina, uid = null) {
   const mins = Math.ceil(Math.max(0, (STAMINA_MAX - stamina) * STAMINA_REGEN_MS) / 60000);
-  return `${stamina}/${STAMINA_MAX}${mins > 0 ? ` (full in ~${mins} min)` : ' (full)'}`;
+  return `${stamina}/${STAMINA_MAX} (${mins > 0 ? T(uid, 'mine.fullIn', { mins }) : T(uid, 'mine.full')})`;
 }
 
 module.exports = {
@@ -59,37 +57,43 @@ module.exports = {
         .setRequired(false)
         .addChoices({ name: '⛏️ Mine', value: 'mine' }, { name: '📊 Status', value: 'status' })
     ),
+  aliases: ['tambang', 'mining'],
 
   async execute(interaction) {
-    const mode = interaction.options.getString('mode') || 'mine';
-    const oreChoice = interaction.options.getString('ore');
+    const uid = interaction.user.id;
+    let mode = (interaction.options.getString('mode') || 'mine').toLowerCase();
+    let oreChoice = interaction.options.getString('ore');
+    // Allow "lumine status" via prefix where "status" falls into the first string option ("ore")
+    if (oreChoice && oreChoice.toLowerCase() === 'status') {
+      mode = 'status';
+      oreChoice = null;
+    }
 
-    // ── Status view ──
     if (mode === 'status') {
-      const stamina = await getStamina(interaction.user.id);
-      const inv = await getInventory(interaction.user.id);
+      const stamina = await getStamina(uid);
       const embed = new EmbedBuilder()
         .setColor(0x8b5a2b)
-        .setTitle('⛏️ Mining Status')
+        .setTitle(T(uid, 'mine.statusTitle'))
         .setDescription(
-          `⛽ **Stamina:** ${fmtStamina(stamina)}\n> Regen: **+1** per 2 min · Cost: **${STAMINA_COST}** per mine\n\n` +
-            `**Ore you can mine:**\n${getOreList()}\n\n` +
-            (oreChoice ? '' : `🧑‍🚀 Tip: \`/mine ore:silver_ingot\` to target a specific ore.`)
+          T(uid, 'mine.statusDesc', {
+            stamina: fmtStamina(stamina, uid),
+            cost: STAMINA_COST,
+            ores: getOreList(),
+            tip: oreChoice ? '' : T(uid, 'mine.statusTip'),
+          })
         )
-        .setFooter({ text: 'Mined ores are crafting materials — sell or trade them!' });
+        .setFooter({ text: T(uid, 'mine.statusFooter') });
       return interaction.reply({ embeds: [embed] });
     }
 
-    // ── Mine action ──
-    const spend = await spendStamina(interaction.user.id, STAMINA_COST);
+    const spend = await spendStamina(uid, STAMINA_COST);
     if (!spend.ok) {
       return interaction.reply({
-        content: `❌ Not enough stamina! You have **${spend.stamina}/${STAMINA_MAX}**. Check \`/mine status\` and wait for regen.`,
+        content: T(uid, 'mine.noStamina', { have: spend.stamina, max: STAMINA_MAX }),
         flags: 64,
       });
     }
 
-    // Determine drop: targeted ore or random
     let dropId;
     let targetInfo = null;
     let targetKey = oreChoice;
@@ -100,48 +104,50 @@ module.exports = {
       }
     }
     if (targetKey && ORE_TARGETS[targetKey]) {
-      const t = ORE_TARGETS[targetKey];
-      dropId = t.id;
-      targetInfo = t;
+      const tObj = ORE_TARGETS[targetKey];
+      dropId = tObj.id;
+      targetInfo = tObj;
     } else {
       dropId = GEN_DROPS[Math.floor(Math.random() * GEN_DROPS.length)];
     }
     const dropItem = shopItems.find((i) => i.id === dropId);
 
-    // Small coin find while digging
-    const coins = Math.floor(Math.random() * 31) + 10; // 10-40
-    await updateBalance(interaction.user.id, coins);
+    const coins = Math.floor(Math.random() * 31) + 10;
+    await updateBalance(uid, coins);
 
-    // Add ore drop (targeted ores drop 1-2)
     const dropQty = oreChoice ? (Math.random() < 0.3 ? 2 : 1) : 1;
-    if (dropItem) await addItem(interaction.user.id, dropItem.id, dropQty);
+    if (dropItem) await addItem(uid, dropItem.id, dropQty);
 
-    // Progress quest if today's quest is mining
-    const quest = await incrementQuest(interaction.user.id, 'mine');
+    const quest = await incrementQuest(uid, 'mine');
 
-    // Grant XP (20 - 40 XP)
     const xpGain = Math.floor(Math.random() * 21) + 20;
     const { addXp } = require('../database');
     const { createLevelUpEmbed } = require('../levelHelper');
-    const levelResult = await addXp(interaction.user.id, xpGain);
+    const levelResult = await addXp(uid, xpGain);
 
-    const stamina = await getStamina(interaction.user.id);
+    const stamina = await getStamina(uid);
     const embed = new EmbedBuilder()
       .setColor(0x8b5a2b)
-      .setTitle('⛏️ You mine the Vein!')
+      .setTitle(T(uid, 'mine.title'))
       .setDescription(
-        `🗻 You swung your pick and found **${coins} ${config.currencyName}**!\n` +
-          `⭐ **+${xpGain} XP** (Level ${levelResult.newLevel})\n` +
-          (targetInfo ? `🎯 Targeted: **${targetInfo.label}** — ` : '💎 Found: ') +
-          (dropItem ? `**${dropQty}x ${dropItem.emoji} ${dropItem.name}**\n` : 'nothing else...\n') +
-          `\n⛽ **Stamina left:** ${fmtStamina(stamina)}\n` +
-          (quest ? `📜 **Quest progress:** ${quest.label} — **${quest.progress}/${quest.goal}**\n` : '') +
-          `\n> Mined materials are crafting ingredients — use \`/craft\` or \`/sell\`.`
+        T(uid, 'mine.foundCoins', { coins: fmtNum(uid, coins), coin: config.currencyName }) +
+          `\n⭐ **+${xpGain} XP** (Level ${levelResult.newLevel})\n` +
+          (targetInfo ? T(uid, 'mine.targeted', { label: targetInfo.label }) : T(uid, 'mine.foundLabel')) +
+          (dropItem ? `**${dropQty}x ${dropItem.emoji} ${dropItem.name}**\n` : T(uid, 'mine.nothing')) +
+          `\n${T(uid, 'mine.staminaLeft', { stamina: fmtStamina(stamina, uid) })}\n` +
+          (quest
+            ? T(uid, 'mine.quest', {
+                label: T(uid, `quest.label.${quest.type}`),
+                progress: quest.progress,
+                goal: quest.goal,
+              })
+            : '') +
+          `\n${T(uid, 'mine.tipCraft')}`
       );
 
     const embeds = [embed];
     const files = [];
-    const levelUp = createLevelUpEmbed(levelResult);
+    const levelUp = createLevelUpEmbed(levelResult, uid);
     if (levelUp) {
       embeds.push(levelUp.embed);
       if (levelUp.file) files.push(levelUp.file);

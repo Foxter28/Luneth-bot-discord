@@ -1,7 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder, AttachmentBuilder } = require('discord.js');
 const { getUser, getXpForLevel, MAX_LEVEL } = require('../database');
 const { renderLevelCard } = require('../cardGenerator');
-const config = require('../config');
+const { tSync: T, fmtNum } = require('../i18n');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -10,10 +10,10 @@ module.exports = {
     .addUserOption((opt) =>
       opt.setName('user').setDescription('Player to check (leave empty for yourself)').setRequired(false)
     ),
-  aliases: ['lvl', 'rank', 'xp'],
+  aliases: ['lvl', 'rank', 'xp', 'profil', 'profile'],
 
   async execute(interaction) {
-    // Acknowledge interaction immediately to prevent 3-second timeout on slower hosts
+    const uid = interaction.user.id;
     await interaction.deferReply();
 
     const targetUser = interaction.options.getUser('user') || interaction.user;
@@ -25,7 +25,6 @@ module.exports = {
 
     const avatarUrl = targetUser.displayAvatarURL({ extension: 'png', size: 512, forceStatic: true });
 
-    // Render dynamic level card
     const cardBuffer = await renderLevelCard({
       username: targetUser.username,
       avatarUrl,
@@ -36,24 +35,23 @@ module.exports = {
 
     const file = new AttachmentBuilder(cardBuffer, { name: 'level-card.png' });
 
-    // Calculate next milestone
     const next10 = Math.ceil((level + 0.1) / 10) * 10;
     const isCentennial = next10 % 100 === 0;
     const milestoneText = level >= MAX_LEVEL
-      ? '🏆 **MAX LEVEL REACHED!**'
+      ? T(uid, 'level.max')
       : isCentennial
-      ? `Next Major Milestone: **Lv. ${next10}** (👑 **1x Legendary Crate** + Big Coins!)`
-      : `Next Milestone: **Lv. ${next10}** (🎁 **1x Rare Crate** + Coins!)`;
+      ? T(uid, 'level.nextMajor', { next: next10 })
+      : T(uid, 'level.nextMinor', { next: next10 });
 
     const embed = new EmbedBuilder()
       .setColor(0x8e44ad)
-      .setTitle(`⭐ Level Card — ${targetUser.username}`)
+      .setTitle(T(uid, 'level.cardTitle', { user: targetUser.username }))
       .setImage('attachment://level-card.png')
       .setDescription(
-        `**Level:** \`${level}/${MAX_LEVEL}\` · **XP:** \`${currentXp.toLocaleString()} / ${neededXp.toLocaleString()}\`\n` +
+        `**Level:** \`${level}/${MAX_LEVEL}\` · **XP:** \`${fmtNum(uid, currentXp)} / ${fmtNum(uid, neededXp)}\`\n` +
           `-# ${milestoneText}`
       )
-      .setFooter({ text: `Requested by ${interaction.user.username}` })
+      .setFooter({ text: T(uid, 'level.footer', { user: interaction.user.username }) })
       .setTimestamp();
 
     return interaction.editReply({ embeds: [embed], files: [file] });

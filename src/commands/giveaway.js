@@ -8,6 +8,7 @@ const {
 } = require('discord.js');
 const { userExists, updateBalance } = require('../database');
 const config = require('../config');
+const { tSync: T, fmtNum } = require('../i18n');
 
 // In-memory giveaways. Map<giveawayId, { id, prize, winnersCount, endsAt, entrants:Set, messageId, channelId, guildId, timeoutId, finished }>
 const giveaways = new Map();
@@ -196,9 +197,9 @@ module.exports = {
     .addSubcommand((sub) => sub.setName('list').setDescription('View running giveaways')),
 
   async execute(interaction) {
-    // Extra guard (also covers the prefix path where slash permissions don't apply).
+    const uid = interaction.user.id;
     if (!isAdmin(interaction)) {
-      return interaction.reply({ content: '❌ This command is admin-only.', flags: 64 });
+      return interaction.reply({ content: T(uid, 'giveaway.adminOnly'), flags: 64 });
     }
 
     const sub = interaction.options.getSubcommand();
@@ -232,28 +233,42 @@ module.exports = {
         const msg = await postGiveaway(gw, channel.id, interaction.client);
         if (!msg) {
           giveaways.delete(id);
-          return interaction.reply({ content: '❌ Cannot send to that channel.', flags: 64 });
+          return interaction.reply({ content: T(uid, 'giveaway.cannotSend'), flags: 64 });
         }
         return interaction.reply({
-          content: `✅ Giveaway **#${id}** started! Prize ${config.currencySymbol} **${prize.toLocaleString('en-US')} ${config.currencyName}** × ${winnersCount} winner(s), ends in **${durationMin} minutes**.`,
+          content: T(uid, 'giveaway.started', {
+            id,
+            symbol: config.currencySymbol,
+            prize: fmtNum(uid, prize),
+            coin: config.currencyName,
+            winners: winnersCount,
+            duration: durationMin,
+          }),
           flags: 64,
         });
       } catch (err) {
         giveaways.delete(id);
         console.error('❌ Error creating giveaway:', err);
-        return interaction.reply({ content: '❌ Failed to create the giveaway.', flags: 64 });
+        return interaction.reply({ content: T(uid, 'giveaway.failedCreate'), flags: 64 });
       }
     }
 
     if (sub === 'list') {
       const list = [...giveaways.values()].filter((g) => !g.finished);
       if (!list.length) {
-        return interaction.reply({ content: '📭 No giveaways are currently running.', flags: 64 });
+        return interaction.reply({ content: T(uid, 'giveaway.noneRunning'), flags: 64 });
       }
-      const lines = list.map(
-        (g) => `**#${g.id}** — ${config.currencySymbol}${g.prize.toLocaleString('en-US')} × ${g.winnersCount} winner(s) · ends <t:${Math.floor(g.endsAt / 1000)}:R> · ${g.entrants.size} entrant(s)`
+      const lines = list.map((g) =>
+        T(uid, 'giveaway.entryLine', {
+          id: g.id,
+          symbol: config.currencySymbol,
+          prize: fmtNum(uid, g.prize),
+          winners: g.winnersCount,
+          ts: Math.floor(g.endsAt / 1000),
+          entrants: g.entrants.size,
+        })
       );
-      return interaction.reply({ content: `📋 **Active giveaways:**\n${lines.join('\n')}`, flags: 64 });
+      return interaction.reply({ content: T(uid, 'giveaway.activeList', { list: lines.join('\n') }), flags: 64 });
     }
 
     if (sub === 'cancel') {
@@ -261,46 +276,39 @@ module.exports = {
       const id = Number(idStr);
       const gw = giveaways.get(id);
       if (!gw || gw.finished) {
-        return interaction.reply({ content: '❌ That giveaway was not found / already ended.', flags: 64 });
+        return interaction.reply({ content: T(uid, 'giveaway.notFound'), flags: 64 });
       }
       await cancelGiveaway(gw);
-      return interaction.reply({ content: `✅ Giveaway **#${id}** cancelled.`, flags: 64 });
+      return interaction.reply({ content: T(uid, 'giveaway.cancelled', { id }), flags: 64 });
     }
   },
 
-  // Called from index.js for any message component interaction.
   async handleComponent(interaction) {
     if (!interaction.isButton()) return false;
     if (!interaction.customId.startsWith('giveaway_join_')) return false;
 
+    const userId = interaction.user.id;
     const gwId = Number(interaction.customId.slice('giveaway_join_'.length));
     const gw = giveaways.get(gwId);
     if (!gw || gw.finished) {
-      await interaction.reply({ content: '❌ Giveaway not found / already ended.', flags: 64 });
+      await interaction.reply({ content: T(userId, 'giveaway.notFound2'), flags: 64 });
       return true;
     }
 
-    const userId = interaction.user.id;
-
-    // Only users who already /start-ed can enter.
     const exists = await userExists(userId);
     if (!exists) {
-      await interaction.reply({
-        content: `❌ You haven't run **/start** yet! Type \`/start\` first to create an account, then click 🎉 again.`,
-        flags: 64,
-      });
+      await interaction.reply({ content: T(userId, 'giveaway.noAccount'), flags: 64 });
       return true;
     }
 
     if (gw.entrants.has(userId)) {
-      await interaction.reply({ content: '⚠️ You have already joined this giveaway!', flags: 64 });
+      await interaction.reply({ content: T(userId, 'giveaway.alreadyJoined'), flags: 64 });
       return true;
     }
 
     gw.entrants.add(userId);
-    await interaction.reply({ content: '🎉 You joined the giveaway! Good luck!', flags: 64 });
+    await interaction.reply({ content: T(userId, 'giveaway.joined'), flags: 64 });
 
-    // Refresh the participant count on the embed.
     try {
       await gw.updateMessage(buildEmbed(gw), [buildJoinButton(gw.id)]);
     } catch (err) {

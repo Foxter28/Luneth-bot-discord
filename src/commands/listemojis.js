@@ -1,4 +1,5 @@
 const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits } = require('discord.js');
+const { tSync: T } = require('../i18n');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -8,12 +9,10 @@ module.exports = {
   aliases: ['emojis', 'elist'],
 
   async execute(interaction) {
+    const uid = interaction.user.id;
     const emojis = interaction.guild?.emojis.cache;
     if (!emojis || emojis.size === 0) {
-      return interaction.reply({
-        content: '<:cannot:1546422441125879818> No custom emojis found in this server. Upload some first in Server Settings -> Emoji.',
-        flags: 64,
-      });
+      return interaction.reply({ content: T(uid, 'emojis.none'), flags: 64 });
     }
 
     const lines = emojis.map((e) => {
@@ -21,14 +20,13 @@ module.exports = {
       return `${format} \`\`\`${format}\`\`\``;
     });
 
-    // Discord message limits to chunks
     const chunk = lines.slice(0, 25).join('\n');
 
     const embed = new EmbedBuilder()
-      .setTitle('✨ Server Custom Emojis')
+      .setTitle(T(uid, 'emojis.title'))
       .setColor(0x3498db)
-      .setDescription(`Found **${emojis.size}** emoji:\n\n${chunk}`)
-      .setFooter({ text: 'Copy the text format <:name:id> to use in configs' });
+      .setDescription(T(uid, 'emojis.found', { n: emojis.size, list: chunk }))
+      .setFooter({ text: T(uid, 'emojis.footer') });
 
     return interaction.reply({ embeds: [embed] });
   },

@@ -44,7 +44,9 @@ async function isMaintenanceBlocked(userId, channelId, memberPermissions, guild,
 
   return true;
 }
-const MAINTENANCE_MESSAGE = '<:warning:1546422653420830842> **Luneth is currently under maintenance.**\nPlease check back shortly once maintenance is complete.';
+function getMaintenanceMessage(userId) {
+  return T(userId, 'common.maintenance');
+}
 // ---------------------------------
 
 // --- SISTEM ANTI-SPAM COOLDOWN ---
@@ -61,11 +63,35 @@ function checkCooldown(userId, commandName, cooldownSeconds = 3) {
     const expirationTime = timestamps.get(userId) + cooldownAmount;
     if (now < expirationTime) {
       const timeLeft = ((expirationTime - now) / 1000).toFixed(1);
-      return `⏳ Please don't spam! Wait **${timeLeft} seconds** before using this feature again.`;
+      return T(userId, 'common.cooldown', { seconds: timeLeft });
     }
   }
   timestamps.set(userId, now);
   setTimeout(() => timestamps.delete(userId), cooldownAmount);
+  return null;
+}
+
+// Match a prefix command flexibly across all active prefixes (longest first).
+// Ensures e.g. "lulanguage indonesia", "lu language indonesia", "lunecoin", "lu coin" all resolve cleanly.
+function matchPrefixCommand(content, activePrefixes, commands) {
+  const trimmed = String(content || '').trim();
+  const lower = trimmed.toLowerCase();
+  for (const p of activePrefixes) {
+    if (!lower.startsWith(p.toLowerCase())) continue;
+    const withoutPrefix = trimmed.slice(p.length).trim();
+    if (!withoutPrefix) continue;
+    const parts = withoutPrefix.split(/\s+/);
+    const commandName = parts[0].toLowerCase();
+    const restArgs = parts.slice(1);
+    if (restArgs[0]?.toLowerCase() === 'info' && ['s', 'cf', 'g', 'slots', 'coinflip', 'gambling'].includes(commandName)) {
+      const gamblingCmd = commands.get('gambling');
+      if (gamblingCmd) return { matchedPrefix: p, commandName, restArgs, gamblingInfo: true, command: gamblingCmd };
+    }
+    const command = commands.get(commandName);
+    if (command) {
+      return { matchedPrefix: p, commandName, restArgs, gamblingInfo: false, command };
+    }
+  }
   return null;
 }
 // ---------------------------------
@@ -82,15 +108,17 @@ process.on('uncaughtException', (err) => {
 const commandsPath = path.join(__dirname, 'commands');
 const commandFiles = fs.readdirSync(commandsPath).filter((f) => f.endsWith('.js'));
 
+const loadedCommands = [];
 for (const file of commandFiles) {
   const command = require(path.join(commandsPath, file));
+  loadedCommands.push(command);
   client.commands.set(command.data.name, command);
-
-  // Commands can have `aliases: [...]` (optional) for short names via prefix,
-  // e.g. leaderboard has alias "lb" -> "luleaderboard" can also be called "lulb".
-  // These aliases ONLY work for prefix commands, not slash commands (slash has one official name).
+}
+// Register aliases after primary names so an alias never shadows a real command name.
+for (const command of loadedCommands) {
   for (const alias of command.aliases || []) {
-    client.commands.set(alias, command);
+    const key = alias.toLowerCase();
+    if (!client.commands.has(key)) client.commands.set(key, command);
   }
 }
 
@@ -306,8 +334,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
     try {
       await interaction.update({
-        embeds: [buildHelpEmbed(selected, activePrefix, isAdmin)],
-        components: [buildHelpSelectRow(selected, isAdmin)],
+        embeds: [buildHelpEmbed(selected, activePrefix, isAdmin, interaction.user.id)],
+        components: [buildHelpSelectRow(selected, isAdmin, interaction.user.id)],
       });
     } catch (err) {
       console.error('❌ Error updating /help dropdown:', err);
@@ -329,13 +357,13 @@ client.on(Events.InteractionCreate, async (interaction) => {
       interaction.customId
     );
     if (blocked) {
-      return interaction.reply({ content: MAINTENANCE_MESSAGE, flags: 64 }).catch(() => { });
+      return interaction.reply({ content: getMaintenanceMessage(interaction.user.id), flags: 64 }).catch(() => { });
     }
 
     // Cegah user spam klik tombol/menu (cooldown 1.5 detik)
     const btnCdError = checkCooldown(interaction.user.id, 'component_interaction', 1.5);
     if (btnCdError) {
-      return interaction.reply({ content: "⏳ Please don't click too fast!", flags: 64 }).catch(() => { });
+      return interaction.reply({ content: T(interaction.user.id, 'common.clickTooFast'), flags: 64 }).catch(() => { });
     }
 
     for (const name of ['equip', 'sell', 'trade', 'shop', 'giveaway', 'buy', 'bomber', 'customrole', 'panel', 'wordle', 'language', 'promote']) {
@@ -389,7 +417,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     interaction.commandName
   );
   if (isBlocked) {
-    return interaction.reply({ content: MAINTENANCE_MESSAGE, flags: 64 }).catch(() => { });
+    return interaction.reply({ content: getMaintenanceMessage(interaction.user.id), flags: 64 }).catch(() => { });
   }
 
   // Cegah spam slash command (cooldown 3 detik)
@@ -408,7 +436,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         const [activePrefix] = await getActivePrefixes(interaction.guild?.id, config.prefix, config.prefixAliases);
         await command.execute(interaction);
         await interaction
-          .followUp({ embeds: [buildWelcomeEmbed(activePrefix, interaction.user.id)], components: [buildWelcomeSelect()], flags: 64 })
+          .followUp({ embeds: [buildWelcomeEmbed(activePrefix, interaction.user.id)], components: [buildWelcomeSelect(interaction.user.id)], flags: 64 })
           .catch((e) => console.warn('⚠️ Welcome follow-up failed:', e.message));
         return;
       }
@@ -431,7 +459,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     }
 
     try {
-      const reply = { content: '<:cannot:1546422441125879818> An error occurred while running this command.', flags: 64 };
+      const reply = { content: T(interaction.user.id, 'common.commandError'), flags: 64 };
       if (interaction.replied || interaction.deferred) {
         await interaction.followUp(reply);
       } else {
@@ -485,26 +513,18 @@ client.on(Events.MessageCreate, async (message) => {
   }
 
   const activePrefixes = await getActivePrefixes(message.guild?.id, config.prefix, config.prefixAliases);
-  const matchedPrefix = activePrefixes.find((p) => message.content.toLowerCase().startsWith(p.toLowerCase()));
-  if (!matchedPrefix) return;
+  // Always include 'lu' as a fallback prefix if the guild doesn't explicitly ban it, OR wait — if activePrefixes is custom, keep 'lu' only when default. Actually user asked "asalkan dia itu lu lalu sesuai dengan command yang ada itu harus work", so ensure 'lu' and activePrefixes both work seamlessly!
+  const candidatePrefixes = [...new Set([...activePrefixes, ...(config.prefixAliases || []), config.prefix])].sort((a, b) => b.length - a.length);
+  const matched = matchPrefixCommand(message.content, candidatePrefixes, client.commands);
+  if (!matched) return;
 
-  const withoutPrefix = message.content.slice(matchedPrefix.length).trim();
-  const commandName = withoutPrefix.split(/\s+/)[0]?.toLowerCase();
-  if (!commandName) return;
+  const { matchedPrefix, commandName, restArgs, gamblingInfo, command } = matched;
 
-  // "lus info", "lucf info", "lugambling info" → show gambling info
-  const restArgs = withoutPrefix.split(/\s+/).slice(1);
-  if (restArgs[0]?.toLowerCase() === 'info' && ['s', 'cf', 'g', 'slots', 'coinflip', 'gambling'].includes(commandName)) {
-    const gamblingCmd = client.commands.get('gambling');
-    if (gamblingCmd) {
-      const fakeInteraction = buildFakeInteraction(message, gamblingCmd);
-      await gamblingCmd.execute(fakeInteraction);
-    }
+  if (gamblingInfo) {
+    const fakeInteraction = buildFakeInteraction(message, command);
+    await command.execute(fakeInteraction);
     return;
   }
-
-  const command = client.commands.get(commandName);
-  if (!command) return; // not a recognized command, stay quiet (don't spam errors)
 
   // Maintenance check for prefix commands
   const isPrefixBlocked = await isMaintenanceBlocked(
@@ -515,7 +535,7 @@ client.on(Events.MessageCreate, async (message) => {
     command.data.name
   );
   if (isPrefixBlocked) {
-    return message.reply({ content: MAINTENANCE_MESSAGE }).catch(() => { });
+    return message.reply({ content: getMaintenanceMessage(message.author.id) }).catch(() => { });
   }
 
   // Cegah spam prefix command (cooldown 3 detik)
@@ -525,7 +545,7 @@ client.on(Events.MessageCreate, async (message) => {
   }
 
   if (!hasRequiredPermission(message, command)) {
-    await message.reply('<:cannot:1546422441125879818> You don\'t have permission to use this command.').catch(() => { });
+    await message.reply(T(message.author.id, 'common.noPermission')).catch(() => { });
     return;
   }
 
@@ -539,7 +559,7 @@ client.on(Events.MessageCreate, async (message) => {
       return;
     }
     console.error(`❌ Error in prefix command ${matchedPrefix}${commandName}:`, err);
-    await message.reply('<:cannot:1546422441125879818> An error occurred while running this command.').catch(() => { });
+    await message.reply(T(message.author.id, 'common.commandError')).catch(() => { });
   }
 
   // On a brand-new player's first prefix command, greet them with a tutorial.
@@ -548,7 +568,7 @@ client.on(Events.MessageCreate, async (message) => {
     if (isNew) {
       const [activePrefix] = await getActivePrefixes(message.guild?.id, config.prefix, config.prefixAliases);
       await message
-        .reply({ embeds: [buildWelcomeEmbed(activePrefix, message.author.id)], components: [buildWelcomeSelect()] })
+        .reply({ embeds: [buildWelcomeEmbed(activePrefix, message.author.id)], components: [buildWelcomeSelect(message.author.id)] })
         .catch((e) => console.warn('⚠️ Welcome message failed:', e.message));
     }
   } catch (e) {

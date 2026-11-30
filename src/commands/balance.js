@@ -1,7 +1,7 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { getUser } = require('../database');
 const config = require('../config');
-const { formatNumber } = require('../util');
+const { tSync: T, fmtNum } = require('../i18n');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -9,13 +9,18 @@ module.exports = {
     .setDescription("Check your balance or someone else's")
     .addUserOption((opt) => opt.setName('user').setDescription('The user to check').setRequired(false)),
 
-  // Prefix aliases: "lucash" / "lucoin" / "luc" = "lu" + alias → coin (balance)
-  aliases: ['cash', 'coin', 'c'],
+  aliases: ['cash', 'coin', 'c', 'balance', 'bal', 'duit', 'uang'],
 
   async execute(interaction) {
     const target = interaction.options.getUser('user') || interaction.user;
     const user = await getUser(target.id);
-    await interaction.reply(`${config.currencySymbol} **${target.username}** has **${formatNumber(user.balance)} ${config.currencyName}**`);
+    await interaction.reply(
+      T(interaction.user.id, 'coin.balance', {
+        symbol: config.currencySymbol,
+        user: target.username,
+        balance: fmtNum(interaction.user.id, user.balance),
+        coin: config.currencyName,
+      })
+    );
   },
 };
-

@@ -9,6 +9,7 @@ const {
   PermissionFlagsBits,
   ChannelType,
 } = require('discord.js');
+const { tSync: T } = require('../i18n');
 
 const PANELS_FILE = path.join(__dirname, '..', 'panels.json');
 
@@ -220,21 +221,18 @@ module.exports = {
   // Component handler triggered when a user clicks a panel button
   async handleComponent(interaction) {
     if (!interaction.isButton()) return false;
+    const uid = interaction.user.id;
 
     const matched = findButtonConfig(interaction.customId);
-    if (!matched) return false; // Not a panel button, let other handlers process
+    if (!matched) return false;
 
     const { button } = matched;
 
     if (!button.reply) {
-      await interaction.reply({
-        content: 'ℹ️ No reply message is configured for this button.',
-        flags: 64,
-      });
+      await interaction.reply({ content: T(uid, 'panel.noReply'), flags: 64 });
       return true;
     }
 
-    // Build reply embed
     const replyEmbed = buildEmbedFromData(button.reply);
     const replyContent = typeof button.reply === 'string' ? button.reply : (button.reply.content || null);
 
@@ -247,14 +245,12 @@ module.exports = {
   },
 
   async execute(interaction) {
-    const isOwner = interaction.guild && interaction.guild.ownerId === interaction.user.id;
+    const uid = interaction.user.id;
+    const isOwner = interaction.guild && interaction.guild.ownerId === uid;
     const isAdmin = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) || isOwner;
 
     if (!isAdmin) {
-      return interaction.reply({
-        content: '❌ You need Administrator permission to use this command.',
-        flags: 64,
-      });
+      return interaction.reply({ content: T(uid, 'panel.noAdmin'), flags: 64 });
     }
 
     const subcommand = interaction.options.getSubcommand();
@@ -263,34 +259,27 @@ module.exports = {
     if (subcommand === 'reload') {
       loadPanels();
       const count = Object.keys(panelsCache).length;
-      return interaction.reply({
-        content: `✅ Panel config reloaded! Found **${count}** panel(s).`,
-        flags: 64,
-      });
+      return interaction.reply({ content: T(uid, 'panel.reloaded', { count }), flags: 64 });
     }
 
     if (subcommand === 'list') {
       const keys = Object.keys(panels);
       if (keys.length === 0) {
-        return interaction.reply({
-          content: '⚠️ No panels are registered in `src/panels.json` yet.',
-          flags: 64,
-        });
+        return interaction.reply({ content: T(uid, 'panel.noneRegistered'), flags: 64 });
       }
 
       const embed = new EmbedBuilder()
-        .setTitle('📋 Interactive Panel List')
+        .setTitle(T(uid, 'panel.listTitle'))
         .setColor(0x5865f2)
         .setDescription(
           keys
             .map((k) => {
               const p = panels[k];
               const btnCount = p.buttons?.length || 0;
-              const title = p.public?.title || '(Untitled)';
-              return `• **\`${k}\`** — ${title} (*${btnCount} button(s)*)`;
+              const title = p.public?.title || T(uid, 'panel.untitled');
+              return T(uid, 'panel.listLine', { key: k, title, n: btnCount });
             })
-            .join('\n') +
-            '\n\n*Use `/panel send panel_id:<id>` to send a panel to a channel.*'
+            .join('\n') + T(uid, 'panel.listFooter')
         );
 
       return interaction.reply({ embeds: [embed], flags: 64 });
@@ -301,10 +290,7 @@ module.exports = {
       const panel = panels[panelId];
 
       if (!panel) {
-        return interaction.reply({
-          content: `❌ Panel **\`${panelId}\`** not found in \`src/panels.json\`.\nUse \`/panel list\` to see available panels.`,
-          flags: 64,
-        });
+        return interaction.reply({ content: T(uid, 'panel.notFound', { id: panelId }), flags: 64 });
       }
 
       const rows = buildActionRows(panel.buttons);
@@ -329,15 +315,11 @@ module.exports = {
       const panel = panels[panelId];
 
       if (!panel) {
-        return interaction.reply({
-          content: `❌ Panel **\`${panelId}\`** not found in \`src/panels.json\`.\nUse \`/panel list\` to see available panels.`,
-          flags: 64,
-        });
+        return interaction.reply({ content: T(uid, 'panel.notFound', { id: panelId }), flags: 64 });
       }
 
       const rows = buildActionRows(panel.buttons);
 
-      // Support multi-message Components V2 panels (e.g. Message 1 = Part 1, Message 2 = Part 2 + Buttons)
       if (Array.isArray(panel.messages)) {
         try {
           for (let i = 0; i < panel.messages.length; i++) {
@@ -354,15 +336,9 @@ module.exports = {
             });
           }
 
-          return interaction.reply({
-            content: `✅ Panel **\`${panelId}\`** (Components V2) sent to <#${targetChannel.id}>!`,
-            flags: 64,
-          });
+          return interaction.reply({ content: T(uid, 'panel.sentV2', { id: panelId, channel: targetChannel.id }), flags: 64 });
         } catch (err) {
-          return interaction.reply({
-            content: `❌ Failed to send the panel to <#${targetChannel.id}>: ${err.message}`,
-            flags: 64,
-          });
+          return interaction.reply({ content: T(uid, 'panel.sendFailed', { channel: targetChannel.id, err: err.message }), flags: 64 });
         }
       }
 
@@ -376,80 +352,50 @@ module.exports = {
       } else {
         const embeds = buildEmbedsList(panel.public);
         if (embeds.length === 0 && rows.length === 0) {
-          return interaction.reply({
-            content: `❌ Panel **\`${panelId}\`** has no public embed content or valid buttons.`,
-            flags: 64,
-          });
+          return interaction.reply({ content: T(uid, 'panel.noContent', { id: panelId }), flags: 64 });
         }
-        sendPayload = {
-          embeds,
-          components: rows,
-        };
+        sendPayload = { embeds, components: rows };
       }
 
       try {
         await targetChannel.send(sendPayload);
-
-        return interaction.reply({
-          content: `✅ Panel **\`${panelId}\`** sent to <#${targetChannel.id}>!`,
-          flags: 64,
-        });
+        return interaction.reply({ content: T(uid, 'panel.sent', { id: panelId, channel: targetChannel.id }), flags: 64 });
       } catch (err) {
-        return interaction.reply({
-          content: `❌ Failed to send the panel to <#${targetChannel.id}>: ${err.message}`,
-          flags: 64,
-        });
+        return interaction.reply({ content: T(uid, 'panel.sendFailed', { channel: targetChannel.id, err: err.message }), flags: 64 });
       }
     }
 
     if (subcommand === 'attach') {
-      const messageId = interaction.options.getString('message_id').trim();
+      const messageId = (interaction.options.getString('message_id') || '').trim();
       const panelId = interaction.options.getString('panel_id');
       const deleteOriginal = interaction.options.getBoolean('delete_original') || false;
       const panel = panels[panelId];
 
       if (!panel) {
-        return interaction.reply({
-          content: `❌ Button panel **\`${panelId}\`** not found in \`src/panels.json\`.\nUse \`/panel list\` to see available button panels.`,
-          flags: 64,
-        });
+        return interaction.reply({ content: T(uid, 'panel.btnNotFound', { id: panelId }), flags: 64 });
       }
 
       let targetMessage;
       try {
         targetMessage = await interaction.channel.messages.fetch(messageId);
-      } catch (e) {
-        return interaction.reply({
-          content: `❌ Could not find a message with ID **\`${messageId}\`** in this channel.\nMake sure you run the command in the same channel as the message.`,
-          flags: 64,
-        });
+      } catch {
+        return interaction.reply({ content: T(uid, 'panel.msgNotFound', { id: messageId }), flags: 64 });
       }
 
       const rows = buildActionRows(panel.buttons);
       if (rows.length === 0) {
-        return interaction.reply({
-          content: `❌ Panel **\`${panelId}\`** has no buttons configured in \`src/panels.json\`.`,
-          flags: 64,
-        });
+        return interaction.reply({ content: T(uid, 'panel.noButtons', { id: panelId }), flags: 64 });
       }
 
-      // Jika pesan tersebut dibuat oleh bot ini sendiri, bot bisa langsung edit pesannya
       if (targetMessage.author.id === interaction.client.user.id) {
         try {
           await targetMessage.edit({ components: rows });
-          return interaction.reply({
-            content: `✅ Buttons from panel **\`${panelId}\`** attached directly to the bot message!`,
-            flags: 64,
-          });
+          return interaction.reply({ content: T(uid, 'panel.buttonsAttached', { id: panelId }), flags: 64 });
         } catch (err) {
-          return interaction.reply({
-            content: `❌ Failed to edit the bot message: ${err.message}`,
-            flags: 64,
-          });
+          return interaction.reply({ content: T(uid, 'panel.editFailed', { err: err.message }), flags: 64 });
         }
       }
 
-      // Jika pesan dibuat oleh Webhook (Foxhook/Discohook), clone embednya & tempelkan tombolnya
       try {
         const payload = {
           content: targetMessage.content || undefined,
@@ -459,10 +405,7 @@ module.exports = {
         };
 
         if (!payload.content && payload.embeds.length === 0 && payload.files.length === 0) {
-          return interaction.reply({
-            content: `❌ That message has no content or embed to duplicate.`,
-            flags: 64,
-          });
+          return interaction.reply({ content: T(uid, 'panel.noDup'), flags: 64 });
         }
 
         await interaction.channel.send(payload);
@@ -472,14 +415,11 @@ module.exports = {
         }
 
         return interaction.reply({
-          content: `✅ Embed fetched from the Foxhook message and resent with interactive buttons!${deleteOriginal ? ' *(Old message deleted)*' : ''}`,
+          content: T(uid, 'panel.embedFetched', { extra: deleteOriginal ? T(uid, 'panel.oldDeleted') : '' }),
           flags: 64,
         });
       } catch (err) {
-        return interaction.reply({
-          content: `❌ Failed to process the message: ${err.message}`,
-          flags: 64,
-        });
+        return interaction.reply({ content: T(uid, 'panel.processFailed', { err: err.message }), flags: 64 });
       }
     }
   },

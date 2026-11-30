@@ -7,12 +7,9 @@ const {
 } = require('discord.js');
 const { getUser, updateBalance } = require('../database');
 const config = require('../config');
-const { formatNumber } = require('../util');
+const { tSync: T, fmtNum } = require('../i18n');
 
-// Active games: userId -> { bet, minesCount, minePositions: Set, revealed: Set, gameOver: boolean }
 const activeGames = new Map();
-
-// Multipliers for 3x3 grid (9 tiles total) with 3 mines (6 safe tiles)
 const MULTIPLIERS_3MINES = [1.0, 1.4, 2.0, 3.2, 5.5, 12.0, 35.0];
 
 function generateMinePositions(totalTiles = 9, numMines = 3) {
@@ -36,7 +33,7 @@ function getNextPayout(bet, safeRevealedCount) {
   };
 }
 
-function buildGridComponents(game, showAll = false) {
+function buildGridComponents(game, showAll = false, uid = null) {
   const rows = [];
   for (let r = 0; r < 3; r++) {
     const row = new ActionRowBuilder();
@@ -49,32 +46,25 @@ function buildGridComponents(game, showAll = false) {
 
       if (showAll) {
         btn.setDisabled(true);
-        if (isMine) {
-          btn.setEmoji('💣').setStyle(ButtonStyle.Danger);
-        } else if (isRevealed) {
-          btn.setEmoji('💎').setStyle(ButtonStyle.Success);
-        } else {
-          btn.setEmoji('🪙').setStyle(ButtonStyle.Secondary);
-        }
+        if (isMine) btn.setEmoji('💣').setStyle(ButtonStyle.Danger);
+        else if (isRevealed) btn.setEmoji('💎').setStyle(ButtonStyle.Success);
+        else btn.setEmoji('🪙').setStyle(ButtonStyle.Secondary);
+      } else if (isRevealed) {
+        btn.setEmoji('💎').setStyle(ButtonStyle.Success).setDisabled(true);
       } else {
-        if (isRevealed) {
-          btn.setEmoji('💎').setStyle(ButtonStyle.Success).setDisabled(true);
-        } else {
-          btn.setLabel('?').setStyle(ButtonStyle.Secondary);
-        }
+        btn.setLabel('?').setStyle(ButtonStyle.Secondary);
       }
       row.addComponents(btn);
     }
     rows.push(row);
   }
 
-  // Cash Out button row
   const cashOutDisabled = showAll || game.revealed.size === 0;
   const currentPayout = calculatePayout(game.bet, game.revealed.size);
   const cashRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId('bomber_cashout')
-      .setLabel(`💵 Cash Out (${formatNumber(currentPayout)} ${config.currencyName})`)
+      .setLabel(T(uid, 'bomber.cashoutBtn', { payout: fmtNum(uid, currentPayout), coin: config.currencyName }))
       .setStyle(ButtonStyle.Success)
       .setDisabled(cashOutDisabled)
   );
@@ -83,31 +73,31 @@ function buildGridComponents(game, showAll = false) {
   return rows;
 }
 
-function buildGameEmbed(username, game, status = 'playing') {
+function buildGameEmbed(username, game, status = 'playing', uid = null) {
   const currentPayout = calculatePayout(game.bet, game.revealed.size);
   const currentMult = (MULTIPLIERS_3MINES[game.revealed.size] || 0.0).toFixed(2);
   const next = getNextPayout(game.bet, game.revealed.size);
 
-  let title = `💣 ${username} started a mines game.`;
+  let title = T(uid, 'bomber.titleStart', { user: username });
   let color = 0x5865f2;
 
   if (status === 'win') {
-    title = `🎉 ${username} cashed out ${formatNumber(currentPayout)} ${config.currencyName}!`;
+    title = T(uid, 'bomber.titleWin', { user: username, payout: fmtNum(uid, currentPayout), coin: config.currencyName });
     color = 0x2ecc71;
   } else if (status === 'lose') {
-    title = `💥 BOOM! ${username} hit a mine and lost ${formatNumber(game.bet)} ${config.currencyName}!`;
+    title = T(uid, 'bomber.titleLose', { user: username, bet: fmtNum(uid, game.bet), coin: config.currencyName });
     color = 0xe74c3c;
   }
 
-  const desc =
-    `**Bet:** \`${formatNumber(game.bet)}\` · **Mines:** \`3\`\n` +
-    `**Cash Out:** \`${formatNumber(currentPayout)}\` \`(${currentMult}x)\`\n` +
-    (status === 'playing' ? `**Next:** \`${formatNumber(next.amount)}\` \`(${next.multiplier}x)\`` : '');
+  const nextStr = status === 'playing' ? T(uid, 'bomber.next', { amount: fmtNum(uid, next.amount), mult: next.multiplier }) : '';
+  const desc = T(uid, 'bomber.desc', {
+    bet: fmtNum(uid, game.bet),
+    payout: fmtNum(uid, currentPayout),
+    mult: currentMult,
+    next: nextStr,
+  });
 
-  return new EmbedBuilder()
-    .setColor(color)
-    .setTitle(title)
-    .setDescription(desc);
+  return new EmbedBuilder().setColor(color).setTitle(title).setDescription(desc);
 }
 
 module.exports = {
@@ -118,16 +108,13 @@ module.exports = {
       opt.setName('amount').setDescription('Amount of coins to bet (or "all")').setRequired(true)
     ),
 
-  aliases: ['mines', 'minegame', 'bomb'],
+  aliases: ['mines', 'minegame', 'bomb', 'bom'],
   MAX_BET: 10000,
 
   async execute(interaction) {
     const userId = interaction.user.id;
     if (activeGames.has(userId)) {
-      return interaction.reply({
-        content: '⚠️ You already have an active mines game! Finish it before starting a new one.',
-        flags: 64,
-      });
+      return interaction.reply({ content: T(userId, 'bomber.active'), flags: 64 });
     }
 
     const rawBet = String(
@@ -148,26 +135,25 @@ module.exports = {
 
     if (Number.isNaN(bet) || bet <= 0) {
       return interaction.reply({
-        content: `❌ Please enter a valid positive bet amount (e.g. \`/bomber amount:1000\` or \`${config.prefixAliases[0] || 'lu'}bomber 1000\`).`,
+        content: T(userId, 'bomber.badBet', { prefix: config.prefixAliases[0] || 'lu' }),
         flags: 64,
       });
     }
 
     if (bet > MAX_BET) {
       return interaction.reply({
-        content: `❌ The maximum bet for Bomber is **${formatNumber(MAX_BET)} ${config.currencyName}**.`,
+        content: T(userId, 'bomber.maxBet', { max: fmtNum(userId, MAX_BET), coin: config.currencyName }),
         flags: 64,
       });
     }
 
     if (user.balance < bet) {
       return interaction.reply({
-        content: `❌ You only have **${formatNumber(user.balance)} ${config.currencyName}** (bet was **${formatNumber(bet)}**).`,
+        content: T(userId, 'bomber.noBal', { bal: fmtNum(userId, user.balance), bet: fmtNum(userId, bet), coin: config.currencyName }),
         flags: 64,
       });
     }
 
-    // Deduct bet initially
     await updateBalance(userId, -bet);
 
     const game = {
@@ -181,8 +167,8 @@ module.exports = {
 
     activeGames.set(userId, game);
 
-    const embed = buildGameEmbed(interaction.user.username, game, 'playing');
-    const components = buildGridComponents(game, false);
+    const embed = buildGameEmbed(interaction.user.username, game, 'playing', userId);
+    const components = buildGridComponents(game, false, userId);
 
     await interaction.reply({ embeds: [embed], components });
   },
@@ -195,7 +181,7 @@ module.exports = {
     const game = activeGames.get(userId);
 
     if (!game) {
-      return interaction.reply({ content: '❌ This game has ended or belongs to someone else.', flags: 64 });
+      return interaction.reply({ content: T(userId, 'bomber.notYours'), flags: 64 });
     }
 
     try {
@@ -205,7 +191,6 @@ module.exports = {
       return true;
     }
 
-    // ── Cash Out ──
     if (customId === 'bomber_cashout') {
       if (game.revealed.size === 0) return true;
       activeGames.delete(userId);
@@ -213,50 +198,43 @@ module.exports = {
       const winnings = calculatePayout(game.bet, game.revealed.size);
       await updateBalance(userId, winnings);
 
-      const embed = buildGameEmbed(interaction.user.username, game, 'win');
-      const components = buildGridComponents(game, true);
-
-      await interaction.editReply({ embeds: [embed], components });
+      await interaction.editReply({
+        embeds: [buildGameEmbed(interaction.user.username, game, 'win', userId)],
+        components: buildGridComponents(game, true, userId),
+      });
       return true;
     }
 
-    // ── Click Tile ──
     if (customId.startsWith('bomber_tile_')) {
       const tileIdx = parseInt(customId.replace('bomber_tile_', ''), 10);
       if (game.revealed.has(tileIdx)) return true;
 
-      // Hit a mine!
       if (game.minePositions.has(tileIdx)) {
         activeGames.delete(userId);
-
-        const embed = buildGameEmbed(interaction.user.username, game, 'lose');
-        const components = buildGridComponents(game, true);
-
-        await interaction.editReply({ embeds: [embed], components });
+        await interaction.editReply({
+          embeds: [buildGameEmbed(interaction.user.username, game, 'lose', userId)],
+          components: buildGridComponents(game, true, userId),
+        });
         return true;
       }
 
-      // Safe diamond!
       game.revealed.add(tileIdx);
 
-      // Cleared all 6 safe tiles -> Auto cash out max reward
       if (game.revealed.size === 6) {
         activeGames.delete(userId);
         const winnings = calculatePayout(game.bet, 6);
         await updateBalance(userId, winnings);
-
-        const embed = buildGameEmbed(interaction.user.username, game, 'win');
-        const components = buildGridComponents(game, true);
-
-        await interaction.editReply({ embeds: [embed], components });
+        await interaction.editReply({
+          embeds: [buildGameEmbed(interaction.user.username, game, 'win', userId)],
+          components: buildGridComponents(game, true, userId),
+        });
         return true;
       }
 
-      // Still in progress
-      const embed = buildGameEmbed(interaction.user.username, game, 'playing');
-      const components = buildGridComponents(game, false);
-
-      await interaction.editReply({ embeds: [embed], components });
+      await interaction.editReply({
+        embeds: [buildGameEmbed(interaction.user.username, game, 'playing', userId)],
+        components: buildGridComponents(game, false, userId),
+      });
       return true;
     }
 

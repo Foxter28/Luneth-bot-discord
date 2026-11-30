@@ -6,6 +6,7 @@ const {
   REST,
   Routes,
 } = require('discord.js');
+const { tSync: T } = require('../i18n');
 
 const GAME_EMOJI = {
   lobby: '🏠',
@@ -64,12 +65,13 @@ module.exports = {
   aliases: ['arcade', 'activity'],
 
   async execute(interaction) {
+    const uid = interaction.user.id;
     if (!interaction.guild) {
-      return interaction.reply({ content: '❌ Command ini hanya bisa digunakan di server.', flags: 64 });
+      return interaction.reply({ content: T(uid, 'common.serverOnly'), flags: 64 });
     }
 
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
-      return interaction.reply({ content: '❌ Hanya administrator yang dapat menggunakan command ini.', flags: 64 });
+      return interaction.reply({ content: T(uid, 'common.adminOnly'), flags: 64 });
     }
 
     const voiceChannel =
@@ -77,24 +79,16 @@ module.exports = {
       interaction.member?.voice?.channel;
 
     if (!voiceChannel || voiceChannel.type !== ChannelType.GuildVoice) {
-      return interaction.reply({
-        content: '❌ Kamu harus berada di voice channel atau menentukan channel voice tujuan.',
-        flags: 64,
-      });
+      return interaction.reply({ content: T(uid, 'activity.noVoice'), flags: 64 });
     }
 
     const game = interaction.options?.getString ? interaction.options.getString('game') || 'lobby' : 'lobby';
 
     if (!process.env.CLIENT_ID || !process.env.DISCORD_TOKEN) {
-      return interaction.reply({
-        content: '❌ Konfigurasi CLIENT_ID atau DISCORD_TOKEN belum lengkap.',
-        flags: 64,
-      });
+      return interaction.reply({ content: T(uid, 'activity.missingEnv'), flags: 64 });
     }
 
     try {
-      // Diagnostic: make sure the bot token belongs to the SAME application as CLIENT_ID.
-      // A mismatch is a common cause of GUILD_INVITE_INVALID_APPLICATION.
       const currentApp = await rest.get(Routes.oauth2CurrentApplication());
       const botAppId = currentApp?.id;
       if (botAppId !== process.env.CLIENT_ID && botAppId !== ACTIVITY_APP_ID) {
@@ -109,8 +103,6 @@ module.exports = {
         });
       }
 
-      // Create an Activity invite (target_type 2 = Embedded Application).
-      // The bot needs USE_EMBEDDED_ACTIVITIES permission for this to work.
       const invite = await rest.post(Routes.channelInvites(voiceChannel.id), {
         body: {
           target_type: 2,
@@ -125,12 +117,14 @@ module.exports = {
         .setColor(0x5865f2)
         .setTitle('🎮 Luneth Arcade')
         .setDescription(
-          `Activity berhasil dibuat untuk <#${voiceChannel.id}>!\n\n` +
-          `**Game:** ${GAME_EMOJI[game] || '🎮'} ${GAME_LABEL[game] || game}\n\n` +
-          `👉 **Klik link ini untuk masuk:**\n${inviteUrl}\n\n` +
-          `> *Atau gunakan tombol 🚀 Activities di voice channel.*`
+          T(uid, 'activity.created', {
+            channel: voiceChannel.id,
+            emoji: GAME_EMOJI[game] || '🎮',
+            label: GAME_LABEL[game] || game,
+            url: inviteUrl,
+          })
         )
-        .setFooter({ text: 'Luneth Arcade · Phase 1' })
+        .setFooter({ text: 'Luneth Arcade' })
         .setTimestamp();
 
       return interaction.reply({ embeds: [embed] });
@@ -138,7 +132,7 @@ module.exports = {
       const detail = err?.message || String(err);
       console.error('❌ Failed to create Activity invite:', detail);
       return interaction.reply({
-        content: `❌ Gagal membuat Activity invite.\n\`\`\`\n${detail}\n\`\`\``,
+        content: T(uid, 'activity.failed', { detail }),
         flags: 64,
       });
     }

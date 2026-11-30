@@ -17,30 +17,31 @@ module.exports = {
         .addIntegerOption(opt =>
           opt.setName('value').setDescription('Streak number to set (e.g. 64)').setRequired(true)))
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
-  aliases: ['luset'],
+  aliases: ['atur'],
 
   async execute(interaction) {
+    const uid = interaction.user.id;
     const guildId = interaction.guild?.id;
     if (!guildId) {
-      return interaction.reply({ content: '❌ This command can only be used in a server.', ephemeral: true });
+      return interaction.reply({ content: T(uid, 'common.serverOnly'), flags: 64 });
     }
 
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
-      return interaction.reply({ content: '❌ Only administrators can use this command.', ephemeral: true });
+      return interaction.reply({ content: T(uid, 'common.adminOnly'), flags: 64 });
     }
 
     if (interaction.options.getSubcommand() !== 'streak') {
-      return interaction.reply({ content: '❌ Unknown subcommand.', ephemeral: true });
+      return interaction.reply({ content: T(uid, 'restore.unknown'), flags: 64 });
     }
 
     const target = interaction.options.getUser('user');
     const value = interaction.options.getInteger('value');
 
     if (!target || target.bot) {
-      return interaction.reply({ content: '❌ Please mention a valid non-bot user.', ephemeral: true });
+      return interaction.reply({ content: T(uid, 'transfer.invalidUser'), flags: 64 });
     }
-    if (value < 0 || value > 9999) {
-      return interaction.reply({ content: '❌ Streak value must be between **0** and **9999**.', ephemeral: true });
+    if (value === null || value < 0 || value > 9999) {
+      return interaction.reply({ content: '❌ 0–9999', flags: 64 });
     }
 
     const old = await getStreakUser(target.id);

@@ -1,23 +1,23 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { getInventory } = require('../database');
 const shopItems = require('../shopItems');
+const { tSync: T } = require('../i18n');
 
 module.exports = {
   data: new SlashCommandBuilder().setName('inventory').setDescription('View your inventory'),
-
-  // Alias for prefix commands: "luinv" = "lu" + "inv" → inventory
-  aliases: ['inv'],
+  aliases: ['inv', 'tas', 'bag'],
 
   async execute(interaction) {
-    const inv = await getInventory(interaction.user.id);
+    const uid = interaction.user.id;
+    const inv = await getInventory(uid);
     if (inv.length === 0) {
       return interaction.reply({
         embeds: [
           new EmbedBuilder()
             .setColor(0x5865f2)
-            .setTitle(`🎒 Inventory — ${interaction.user.username}`)
-            .setDescription('> *Your inventory is empty.*\n\n> Start exploring with \`/work\` or mining via \`/mine\`!')
-        ]
+            .setTitle(T(uid, 'inv.title', { user: interaction.user.username }))
+            .setDescription(T(uid, 'inv.empty')),
+        ],
       });
     }
 
@@ -34,14 +34,9 @@ module.exports = {
 
     const embed = new EmbedBuilder()
       .setColor(0x5865f2)
-      .setTitle(`🎒 Inventory — ${interaction.user.username}`)
-      .setDescription(
-        `### 📦 Stored Items\n` +
-        itemsList +
-        `\n\n` +
-        `-# 💡 Use \`/equip\` to wear gear or \`/sell\` to sell items.`
-      )
-      .setFooter({ text: `${inv.length} item types · Total: ${totalItems} items` });
+      .setTitle(T(uid, 'inv.title', { user: interaction.user.username }))
+      .setDescription(T(uid, 'inv.stored') + itemsList + '\n\n' + T(uid, 'inv.tip'))
+      .setFooter({ text: T(uid, 'inv.footer', { types: inv.length, total: totalItems }) });
 
     await interaction.reply({ embeds: [embed] });
   },

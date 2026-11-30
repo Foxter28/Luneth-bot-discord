@@ -1,13 +1,10 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { getLeaderboard, deleteUser } = require('../database');
 const config = require('../config');
+const { tSync: T, fmtNum } = require('../i18n');
 
 // Emoji ranks: top rank uses custom crown emote <:crown:1546422532117102593>, followed by medals and chip numbers
 const RANK_EMOJI = ['<:crown:1546422532117102593>', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
-
-function formatAmount(n) {
-  return n.toLocaleString('en-US');
-}
 
 // Sync ⚜️ Luneth Patron role automatically to #1 top leaderboard user
 async function syncTopRole(guild, topUserId) {
@@ -40,10 +37,11 @@ module.exports = {
   data: new SlashCommandBuilder().setName('leaderboard').setDescription('See the 10 richest users'),
   // Alias for prefix commands, so you don't have to type the long "lu leaderboard".
   // "lu" + "lb" = "lulb". Doesn't affect slash commands (still "/leaderboard").
-  aliases: ['lb'],
+  aliases: ['lb', 'top', 'peringkat'],
   syncTopRole,
 
   async execute(interaction) {
+    const uid = interaction.user.id;
     let top = [];
 
     if (interaction.guild) {
@@ -52,7 +50,6 @@ module.exports = {
         if (top.length >= 10) break;
         const member = await interaction.guild.members.fetch(u.userId).catch(() => null);
         if (!member) {
-          // If member is no longer in the guild, auto-purge from DB
           deleteUser(u.userId).catch(() => {});
           continue;
         }
@@ -63,49 +60,40 @@ module.exports = {
     }
 
     if (top.length === 0) {
-      return interaction.reply('📊 No data yet.');
+      return interaction.reply(T(uid, 'lb.noData'));
     }
 
-    // Trigger sync in the background for current guild
     if (interaction.guild && top[0]?.userId) {
       syncTopRole(interaction.guild, top[0].userId).catch(() => {});
     }
 
-    // Use <@id> mentions directly, NOT manual username fetching.
-    // This is the main fix for the "raw ID on leaderboard" bug: mentions are always
-    // resolved to display names by Discord on the client side, so it doesn't
-    // depend on whether `client.users.fetch()` succeeds or not.
     const lines = top.map((u, i) => {
       const rank = RANK_EMOJI[i] ?? `\`#${i + 1}\``;
-      const amount = `**${formatAmount(u.balance)}** ${config.currencySymbol}`;
+      const amount = `**${fmtNum(uid, u.balance)}** ${config.currencySymbol}`;
 
-      // Top 3 get a bit of extra "visual emphasis" (bigger/underlined name)
-      // so the eyes go straight to the champions, like game leaderboards.
       if (i === 0) return `${rank}  __<@${u.userId}>__\n╰ ${amount}`;
       if (i < 3) return `${rank}  <@${u.userId}>\n╰ ${amount}`;
       return `${rank}  <@${u.userId}> — ${amount}`;
     });
 
-    // Always show the position of the caller, whether they're in the top 10 or not,
-    // so anyone who runs the command knows their position without scrolling.
     let selfLine = null;
-    const selfIndexInTop = top.findIndex((u) => u.userId === interaction.user.id);
+    const selfIndexInTop = top.findIndex((u) => u.userId === uid);
     if (selfIndexInTop !== -1) {
-      selfLine = `-# Your position: #${selfIndexInTop + 1} (top 10! 🎉)`;
+      selfLine = T(uid, 'lb.top10', { rank: selfIndexInTop + 1 });
     } else {
       const wider = await getLeaderboard(100);
-      const selfIndex = wider.findIndex((u) => u.userId === interaction.user.id);
+      const selfIndex = wider.findIndex((u) => u.userId === uid);
       if (selfIndex !== -1) {
         const selfData = wider[selfIndex];
-        selfLine = `-# Your position: #${selfIndex + 1} • ${formatAmount(selfData.balance)} ${config.currencySymbol}`;
+        selfLine = T(uid, 'lb.self', { rank: selfIndex + 1, bal: fmtNum(uid, selfData.balance), symbol: config.currencySymbol });
       } else {
-        selfLine = `-# You're not in the data yet. Try \`/daily\` or \`/work\` first!`;
+        selfLine = T(uid, 'lb.notIn');
       }
     }
 
     const description = [
-      `# <:crown:1546422532117102593> Richest Leaderboard`,
-      `Player rankings by ${config.currencyName} balance`,
+      T(uid, 'lb.title'),
+      T(uid, 'lb.subtitle', { coin: config.currencyName }),
       '',
       lines.join('\n\n'),
       ...(selfLine ? ['', selfLine] : []),
@@ -114,7 +102,7 @@ module.exports = {
     const embed = new EmbedBuilder()
       .setColor(0xf1c40f)
       .setDescription(description)
-      .setFooter({ text: `Requested by ${interaction.user.username}` })
+      .setFooter({ text: T(uid, 'lb.footer', { user: interaction.user.username }) })
       .setTimestamp();
 
     // Thumbnail of the #1 champion's avatar so the embed feels more "alive", not just text.

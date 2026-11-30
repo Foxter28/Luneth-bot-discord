@@ -6,8 +6,8 @@ const { ORE_TARGETS, GEN_DROPS } = require('./mine');
 const { DROP_TABLE } = require('./battle');
 const config = require('../config');
 const { resolveItem, formatSuggestions } = require('../resolveItem');
+const { tSync: T, fmtNum } = require('../i18n');
 
-// Crate contents map (mirrored from open.js)
 const CRATE_CONTENTS = {
   crate_common: { categories: ['material', 'common_weapon'], label: 'Common Crate' },
   crate_rare: { categories: ['rare_weapon', 'relic', 'offhand'], label: 'Rare Crate' },
@@ -23,80 +23,65 @@ module.exports = {
         .setDescription('Item name or ID (e.g. moonfern, iron sword)')
         .setRequired(true)
     ),
+  aliases: ['item', 'infoitem'],
 
   async execute(interaction) {
-    const query = interaction.options.getString('item').toLowerCase().trim();
+    const uid = interaction.user.id;
+    const query = (interaction.options.getString('item') || '').toLowerCase().trim();
+    if (!query) {
+      return interaction.reply({ content: T(uid, 'iteminfo.missingQuery'), flags: 64 });
+    }
 
-    // Fuzzy search — user can type the name with or without underscores/spaces
     const item = resolveItem(query);
-
     if (!item) {
       return interaction.reply({
-        content:
-          `❌ Could not find any item matching **${query}**.` +
-          formatSuggestions(query) +
-          `\nCheck \`/shop\` or \`/inventory\` for correct names.`,
-        flags: 64
+        content: T(uid, 'iteminfo.notFound', { query }) + formatSuggestions(query) + T(uid, 'iteminfo.notFoundTip'),
+        flags: 64,
       });
     }
 
     const sources = [];
 
-    // 1. Shop
-    if (item.price && item.category !== 'legendary_craft' && item.category !== 'crate') {
-      sources.push(`🛒 **Shop:** Buy for **${item.price} ${config.currencyName}** (\`/shop\`)`);
-    } else if (item.category === 'crate') {
-      sources.push(`🛒 **Shop:** Buy for **${item.price} ${config.currencyName}** (\`/shop\`)`);
+    if ((item.price && item.category !== 'legendary_craft' && item.category !== 'crate') || item.category === 'crate') {
+      sources.push(T(uid, 'iteminfo.srcShop', { price: fmtNum(uid, item.price), coin: config.currencyName }));
     }
 
-    // 2. Crafting
-    const recipe = craftable.find(r => r.id === item.id);
+    const recipe = craftable.find((r) => r.id === item.id);
     if (recipe) {
-      const parts = recipe.craft.map(c => {
-         const mat = shopItems.find(m => m.id === c.id);
-         return `${c.qty}x ${mat ? mat.emoji + ' ' + mat.name : c.id}`;
+      const parts = recipe.craft.map((c) => {
+        const mat = shopItems.find((m) => m.id === c.id);
+        return `${c.qty}x ${mat ? mat.emoji + ' ' + mat.name : c.id}`;
       });
-      sources.push(`⚒️ **Craft:** Needs ${parts.join(', ')} (\`/craft\`)`);
+      sources.push(T(uid, 'iteminfo.srcCraft', { parts: parts.join(', ') }));
     }
 
-    // 3. Work / Expedition
-    const workDungeons = DUNGEONS.filter(d => d.drops.includes(item.id));
+    const workDungeons = DUNGEONS.filter((d) => d.drops.includes(item.id));
     if (workDungeons.length > 0) {
-      const dungeonNames = workDungeons.map(d => d.name).join(', ');
-      sources.push(`🧭 **Expedition:** Drops from **${dungeonNames}** (\`/work\`)`);
+      const dungeonNames = workDungeons.map((d) => T(uid, `work.dungeon.${d.id}.name`)).join(', ');
+      sources.push(T(uid, 'iteminfo.srcWork', { dungeons: dungeonNames }));
     }
 
-    // 4. Mine
-    let isMineDrop = false;
-    if (GEN_DROPS.includes(item.id)) isMineDrop = true;
-    if (Object.values(ORE_TARGETS).some(o => o.id === item.id)) isMineDrop = true;
+    let isMineDrop = GEN_DROPS.includes(item.id) || Object.values(ORE_TARGETS).some((o) => o.id === item.id);
     if (isMineDrop) {
-      sources.push(`⛏️ **Mining:** Drops from ores (\`/mine\`)`);
+      sources.push(T(uid, 'iteminfo.srcMine'));
     }
 
-    // 5. Battle
-    const battleDrop = DROP_TABLE.find(d => d.itemId === item.id);
-    if (battleDrop) {
-      sources.push(`⚔️ **Battle:** Drops from monsters (\`/battle\`)`);
+    if (DROP_TABLE.find((d) => d.itemId === item.id)) {
+      sources.push(T(uid, 'iteminfo.srcBattle'));
     }
 
-    // 6. Crates
     const matchingCrates = [];
     if (item.category) {
-      for (const [cId, cData] of Object.entries(CRATE_CONTENTS)) {
-        if (cData.categories.includes(item.category)) {
-          matchingCrates.push(cData.label);
-        }
+      for (const cData of Object.values(CRATE_CONTENTS)) {
+        if (cData.categories.includes(item.category)) matchingCrates.push(cData.label);
       }
       if (matchingCrates.length > 0) {
-        sources.push(`📦 **Crate:** Can be opened from **${matchingCrates.join(', ')}** (\`/open\`)`);
+        sources.push(T(uid, 'iteminfo.srcCrate', { crates: matchingCrates.join(', ') }));
       }
     }
 
-    // Sell Price
     const sellPrice = Math.floor((item.price || 0) * 0.5);
 
-    // Stats
     let statsStr = '';
     if (item.equip) {
       const e = item.equip;
@@ -117,11 +102,11 @@ module.exports = {
       .setTitle(`${item.emoji || '📦'} ${item.name}`)
       .setDescription(
         `**ID:** \`${item.id}\`\n` +
-        `**Category:** ${item.category.toUpperCase().replace('_', ' ')}\n` +
-        `**Sell Price:** ${sellPrice > 0 ? `${sellPrice} ${config.currencyName}` : 'Cannot be sold'}\n\n` +
-        `📖 **Description:**\n_${item.description}_\n\n` +
-        (statsStr ? `🛡️ **Gear Stats:**\n${statsStr}\n\n` : '') +
-        `📍 **How to get:**\n${sources.length > 0 ? sources.join('\n') : '- Unknown origin'}`
+        `${T(uid, 'iteminfo.category')} ${item.category.toUpperCase().replace('_', ' ')}\n` +
+        `${T(uid, 'iteminfo.sellPrice')} ${sellPrice > 0 ? `${fmtNum(uid, sellPrice)} ${config.currencyName}` : T(uid, 'iteminfo.cannotSell')}\n\n` +
+        `${T(uid, 'iteminfo.descLabel')}\n_${item.description}_\n\n` +
+        (statsStr ? `${T(uid, 'iteminfo.statsLabel')}\n${statsStr}\n\n` : '') +
+        `${T(uid, 'iteminfo.howToGet')}\n${sources.length > 0 ? sources.join('\n') : T(uid, 'iteminfo.unknown')}`
       );
 
     const files = [];
@@ -132,5 +117,5 @@ module.exports = {
     }
 
     await interaction.reply({ embeds: [embed], files });
-  }
+  },
 };

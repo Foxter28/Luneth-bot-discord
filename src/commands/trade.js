@@ -9,18 +9,16 @@ const { getUser, getInventory, updateBalance, addItem, removeItem, incrementQues
 const shopItems = require('../shopItems');
 const { resolveItem, formatSuggestions } = require('../resolveItem');
 const config = require('../config');
+const { tSync: T, fmtNum } = require('../i18n');
 
-// In-memory trade listings: Map<listingId, { id, sellerId, itemId, qty, price, createdAt, messageId, channelId }>
 const listings = new Map();
 let nextId = 1;
+const TRADE_MAX_ACTIVE = 5;
 
-const TRADE_MAX_ACTIVE = 5; // max active listings per user
-
-// Direct player-to-player offers: Map<offerId, { id, sellerId, buyerId, itemId, qty, price, createdAt, timeoutId }>
 const pendingOffers = new Map();
 let nextOfferId = 1;
-const OFFER_EXPIRY_MS = 2 * 60 * 1000; // 2 minutes
-const MIN_OFFER_PRICE = 100; // per item
+const OFFER_EXPIRY_MS = 2 * 60 * 1000;
+const MIN_OFFER_PRICE = 100;
 
 function offerTotal(offer) {
   return offer.price * offer.qty;
@@ -28,23 +26,6 @@ function offerTotal(offer) {
 
 function itemById(itemId) {
   return shopItems.find((i) => i.id === itemId);
-}
-
-function buildListingEmbed(listing) {
-  const item = itemById(listing.itemId);
-  const sellerMention = `<@${listing.sellerId}>`;
-  const total = listing.price * listing.qty;
-  return new EmbedBuilder()
-    .setTitle('🔄 Trade Listing')
-    .setColor(0x9b59b6)
-    .setDescription(
-      `**Seller:** ${sellerMention}\n` +
-        `**Item:** ${item.emoji} ${item.name}${item.equip ? `\n${statLine(item)}` : ''}\n` +
-        `**Quantity:** ${listing.qty}\n` +
-        `**Price:** ${listing.price} ${config.currencyName} per item\n` +
-        `**Total:** ${total} ${config.currencyName}`
-    )
-    .setFooter({ text: `Listing #${listing.id}` });
 }
 
 function statLine(item) {
@@ -58,51 +39,65 @@ function statLine(item) {
   return parts.join(' · ');
 }
 
-function buildBuyButton(listingId) {
+function buildListingEmbed(listing, uid = null) {
+  const item = itemById(listing.itemId);
+  const sellerMention = `<@${listing.sellerId}>`;
+  const total = listing.price * listing.qty;
+  return new EmbedBuilder()
+    .setTitle(T(uid, 'trade.listingTitle'))
+    .setColor(0x9b59b6)
+    .setDescription(
+      `${T(uid, 'trade.seller')} ${sellerMention}\n` +
+        `${T(uid, 'trade.item')} ${item.emoji} ${item.name}${item.equip ? `\n${statLine(item)}` : ''}\n` +
+        `${T(uid, 'trade.qty')} ${listing.qty}\n` +
+        `${T(uid, 'trade.pricePerItem', { price: fmtNum(uid, listing.price), coin: config.currencyName })}\n` +
+        `${T(uid, 'trade.total', { total: fmtNum(uid, total), coin: config.currencyName })}`
+    )
+    .setFooter({ text: T(uid, 'trade.listingFooter', { id: listing.id }) });
+}
+
+function buildBuyButton(listingId, uid = null) {
   return new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`trade_buy_${listingId}`)
-      .setLabel('💰 Buy')
+      .setLabel(T(uid, 'trade.buyBtn'))
       .setStyle(ButtonStyle.Success)
       .setEmoji('🛒')
   );
 }
 
-// Embed describing a direct trade offer.
-function buildOfferEmbed(offer) {
+function buildOfferEmbed(offer, uid = null) {
   const item = itemById(offer.itemId);
   const total = offerTotal(offer);
   return new EmbedBuilder()
-    .setTitle('🤝 Direct Trade Offer')
+    .setTitle(T(uid, 'trade.offerTitle'))
     .setColor(0x9b59b6)
     .setDescription(
-      `**Seller:** <@${offer.sellerId}>\n` +
-        `**Buyer:** <@${offer.buyerId}>\n` +
+      `${T(uid, 'trade.seller')} <@${offer.sellerId}>\n` +
+        `${T(uid, 'trade.buyer')} <@${offer.buyerId}>\n` +
         `${item.emoji} **${item.name}** × ${offer.qty} ${item.equip ? `· ${statLine(item)}\n` : '\n'}` +
-        `**Price:** ${offer.price} ${config.currencyName} / item\n` +
-        `**Total:** **${total} ${config.currencyName}**\n\n` +
-        `⏱️ Offer expires in **2 minutes**.`
+        `${T(uid, 'trade.pricePerItem', { price: fmtNum(uid, offer.price), coin: config.currencyName })}\n` +
+        `${T(uid, 'trade.total', { total: fmtNum(uid, total), coin: config.currencyName })}\n\n` +
+        T(uid, 'trade.offerExpires')
     )
-    .setFooter({ text: `Offer #${offer.id} · only <@${offer.buyerId}> can accept` });
+    .setFooter({ text: T(uid, 'trade.offerFooter', { id: offer.id }) });
 }
 
-// Accept / decline buttons for a direct offer.
-function buildOfferButtons(offerId, disabled = false) {
+function buildOfferButtons(offerId, disabled = false, uid = null) {
   return new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`trade_accept_${offerId}`)
-      .setLabel('✅ Terima')
+      .setLabel(T(uid, 'trade.acceptBtn'))
       .setStyle(ButtonStyle.Success)
       .setDisabled(disabled),
     new ButtonBuilder()
       .setCustomId(`trade_decline_${offerId}`)
-      .setLabel('❌ Tolak')
+      .setLabel(T(uid, 'trade.declineBtn'))
       .setStyle(ButtonStyle.Danger)
       .setDisabled(disabled)
   );
 }
 
-// Disable the buttons on a posted offer message (used on accept/decline/expiry).
 async function disableOfferMessage(client, offer, content) {
   if (!client || !offer.channelId || !offer.messageId) return;
   try {
@@ -110,16 +105,16 @@ async function disableOfferMessage(client, offer, content) {
     const msg = await channel?.messages.fetch(offer.messageId);
     if (msg) {
       await msg.edit({
-        embeds: [buildOfferEmbed(offer)],
-        components: [buildOfferButtons(offer.id, true)],
+        embeds: [buildOfferEmbed(offer, offer.buyerId)],
+        components: [buildOfferButtons(offer.id, true, offer.buyerId)],
         ...(content ? { content } : {}),
       });
     }
-  } catch { /* message may be gone */ }
+  } catch {}
 }
 
-// Process an Accept / Decline button on a direct offer. Returns true if handled.
 async function handleOfferButton(interaction, offerId, action) {
+  const uid = interaction.user.id;
   try {
     await interaction.deferUpdate();
   } catch (err) {
@@ -129,13 +124,12 @@ async function handleOfferButton(interaction, offerId, action) {
 
   const offer = pendingOffers.get(offerId);
   if (!offer) {
-    await interaction.editReply({ content: '❌ This offer no longer exists (expired or already resolved).' });
+    await interaction.editReply({ content: T(uid, 'trade.offerGone') });
     return true;
   }
 
-  // Only the buyer this offer is addressed to may respond.
-  if (interaction.user.id !== offer.buyerId) {
-    await interaction.editReply({ content: '❌ Only the buyer this offer is addressed to can respond.' });
+  if (uid !== offer.buyerId) {
+    await interaction.editReply({ content: T(uid, 'trade.onlyBuyer') });
     return true;
   }
 
@@ -145,17 +139,14 @@ async function handleOfferButton(interaction, offerId, action) {
     clearTimeout(offer.timeoutId);
     pendingOffers.delete(offerId);
     await interaction.editReply({
-      content: `❌ <@${offer.buyerId}> **declined** the offer for **${item.emoji} ${item.name} × ${offer.qty}**.`,
-      embeds: [buildOfferEmbed(offer)],
-      components: [buildOfferButtons(offer.id, true)],
+      content: T(uid, 'trade.declined', { buyer: offer.buyerId, emoji: item.emoji, name: item.name, qty: offer.qty }),
+      embeds: [buildOfferEmbed(offer, uid)],
+      components: [buildOfferButtons(offer.id, true, uid)],
     });
     return true;
   }
 
-  // ---- Accept ----
   const total = offerTotal(offer);
-
-  // Re-check buyer balance and seller stock at acceptance time.
   const buyerRow = await getUser(offer.buyerId);
   const sellerInv = await getInventory(offer.sellerId);
   const owned = sellerInv.find((r) => r.itemId === offer.itemId);
@@ -164,9 +155,9 @@ async function handleOfferButton(interaction, offerId, action) {
     clearTimeout(offer.timeoutId);
     pendingOffers.delete(offerId);
     await interaction.editReply({
-      content: `⛔ Offer **#${offer.id}** failed — **<@${offer.buyerId}>** didn't have enough ${config.currencyName} (**needed ${total}**).`,
-      embeds: [buildOfferEmbed(offer)],
-      components: [buildOfferButtons(offer.id, true)],
+      content: T(uid, 'trade.offerFailedBal', { id: offer.id, buyer: offer.buyerId, coin: config.currencyName, total: fmtNum(uid, total) }),
+      embeds: [buildOfferEmbed(offer, uid)],
+      components: [buildOfferButtons(offer.id, true, uid)],
     });
     return true;
   }
@@ -175,14 +166,13 @@ async function handleOfferButton(interaction, offerId, action) {
     clearTimeout(offer.timeoutId);
     pendingOffers.delete(offerId);
     await interaction.editReply({
-      content: `⛔ Offer **#${offer.id}** failed — the seller no longer has **${item.name} × ${offer.qty}**.`,
-      embeds: [buildOfferEmbed(offer)],
-      components: [buildOfferButtons(offer.id, true)],
+      content: T(uid, 'trade.offerFailedStock', { id: offer.id, name: item.name, qty: offer.qty }),
+      embeds: [buildOfferEmbed(offer, uid)],
+      components: [buildOfferButtons(offer.id, true, uid)],
     });
     return true;
   }
 
-  // Transfer: item seller -> buyer, coins buyer -> seller.
   await removeItem(offer.sellerId, offer.itemId, offer.qty);
   await addItem(offer.buyerId, offer.itemId, offer.qty);
   await updateBalance(offer.buyerId, -total);
@@ -193,9 +183,16 @@ async function handleOfferButton(interaction, offerId, action) {
   clearTimeout(offer.timeoutId);
   pendingOffers.delete(offerId);
   await interaction.editReply({
-    content: `✅ <@${offer.buyerId}> **accepted** — bought **${item.emoji} ${item.name} × ${offer.qty}** for **${total} ${config.currencyName}**.`,
-    embeds: [buildOfferEmbed(offer)],
-    components: [buildOfferButtons(offer.id, true)],
+    content: T(uid, 'trade.accepted', {
+      buyer: offer.buyerId,
+      emoji: item.emoji,
+      name: item.name,
+      qty: offer.qty,
+      total: fmtNum(uid, total),
+      coin: config.currencyName,
+    }),
+    embeds: [buildOfferEmbed(offer, uid)],
+    components: [buildOfferButtons(offer.id, true, uid)],
   });
   return true;
 }
@@ -228,52 +225,45 @@ module.exports = {
         .addIntegerOption((opt) => opt.setName('quantity').setDescription('Quantity to sell (default 1)').setRequired(false))
         .addIntegerOption((opt) => opt.setName('price').setDescription('Price per item, min 100').setRequired(false))
     ),
+  aliases: ['tukar', 'pasar'],
 
   async execute(interaction) {
-    const sub = interaction.options.getSubcommand();
+    const uid = interaction.user.id;
+    const sub = interaction.options.getSubcommand(false);
 
     if (sub === 'create') {
-      let itemId = interaction.options.getString('item').toLowerCase();
-      const price = interaction.options.getInteger('price');
+      let itemId = (interaction.options.getString('item') || '').toLowerCase().trim();
+      const price = interaction.options.getInteger('price') || 0;
       const qty = interaction.options.getInteger('quantity') || 1;
 
-      if (price < 1) return interaction.reply({ content: '❌ Price must be at least 1.', flags: 64 });
-      if (qty < 1) return interaction.reply({ content: '❌ Quantity must be at least 1.', flags: 64 });
+      if (!itemId) return interaction.reply({ content: T(uid, 'trade.unknownSub'), flags: 64 });
+      if (price < 1) return interaction.reply({ content: T(uid, 'trade.minPrice1'), flags: 64 });
+      if (qty < 1) return interaction.reply({ content: T(uid, 'trade.minQty1'), flags: 64 });
 
       const item = resolveItem(itemId);
-      if (!item) return interaction.reply({ content: `❌ Item **${itemId}** not found.` + formatSuggestions(itemId), flags: 64 });
+      if (!item) return interaction.reply({ content: T(uid, 'trade.notFound', { item: itemId }) + formatSuggestions(itemId), flags: 64 });
       itemId = item.id;
 
-      // Prevent trading craft-only locked items? Allow everything except nothing special.
       if (item.category === 'legendary_craft') {
-        return interaction.reply({
-          content: `❌ **${item.name}** is craft-only and cannot be traded.`,
-          flags: 64,
-        });
+        return interaction.reply({ content: T(uid, 'trade.craftOnly', { name: item.name }), flags: 64 });
       }
 
-      // Ownership check
-      const inv = await getInventory(interaction.user.id);
+      const inv = await getInventory(uid);
       const owned = inv.find((r) => r.itemId === itemId);
       if (!owned || owned.quantity < qty) {
-        return interaction.reply({ content: `❌ You don't have **${qty}x ${item.name}**.`, flags: 64 });
+        return interaction.reply({ content: T(uid, 'trade.notOwned', { qty, name: item.name }), flags: 64 });
       }
 
-      // Active listing limit
-      const myActive = [...listings.values()].filter((l) => l.sellerId === interaction.user.id).length;
+      const myActive = [...listings.values()].filter((l) => l.sellerId === uid).length;
       if (myActive >= TRADE_MAX_ACTIVE) {
-        return interaction.reply({
-          content: `❌ You already have **${TRADE_MAX_ACTIVE}** active listings. Cancel one first.`,
-          flags: 64,
-        });
+        return interaction.reply({ content: T(uid, 'trade.maxListings', { max: TRADE_MAX_ACTIVE }), flags: 64 });
       }
 
-      // Consume item immediately (it's now "listed")
-      await removeItem(interaction.user.id, itemId, qty);
+      await removeItem(uid, itemId, qty);
 
       const listing = {
         id: nextId++,
-        sellerId: interaction.user.id,
+        sellerId: uid,
         itemId,
         qty,
         price,
@@ -283,57 +273,49 @@ module.exports = {
       };
       listings.set(listing.id, listing);
 
-      // Post the listing message
-      const embed = buildListingEmbed(listing);
       const msg = await interaction.reply({
-        embeds: [embed],
-        components: [buildBuyButton(listing.id)],
+        embeds: [buildListingEmbed(listing, uid)],
+        components: [buildBuyButton(listing.id, uid)],
         fetchReply: true,
       });
-      listing.messageId = msg.id;
+      listing.messageId = msg?.id || null;
       if (interaction.channel) listing.channelId = interaction.channel.id;
-
       return;
     }
 
     if (sub === 'list') {
       const active = [...listings.values()];
       if (active.length === 0) {
-        return interaction.reply({ content: '📭 No active trade listings right now.', flags: 64 });
+        return interaction.reply({ content: T(uid, 'trade.noneActive'), flags: 64 });
       }
 
       const lines = active
         .slice(0, 20)
         .map((l) => {
           const item = itemById(l.itemId);
-          return `**#${l.id}** · ${item.emoji} ${item.name} ×${l.qty} — **${l.price * l.qty} ${config.currencyName}** (by <@${l.sellerId}>)`;
+          return `**#${l.id}** · ${item.emoji} ${item.name} ×${l.qty} — **${fmtNum(uid, l.price * l.qty)} ${config.currencyName}** (<@${l.sellerId}>)`;
         })
         .join('\n');
 
       const embed = new EmbedBuilder()
-        .setTitle('🔄 Active Trades')
+        .setTitle(T(uid, 'trade.activeTitle'))
         .setColor(0x9b59b6)
         .setDescription(lines)
-        .setFooter({ text: `Use /trade buy or click Buy on a listing to purchase` });
-      return interaction.reply({ embeds: [embed], ephemeral: false });
+        .setFooter({ text: T(uid, 'trade.activeFooter') });
+      return interaction.reply({ embeds: [embed] });
     }
 
     if (sub === 'cancel') {
       const id = interaction.options.getInteger('id');
       const listing = listings.get(id);
 
-      if (!listing || listing.sellerId !== interaction.user.id) {
-        return interaction.reply({
-          content: `❌ Listing **#${id}** not found or not yours.`,
-          flags: 64,
-        });
+      if (!listing || listing.sellerId !== uid) {
+        return interaction.reply({ content: T(uid, 'trade.cancelNotFound', { id }), flags: 64 });
       }
 
-      // Return the item to seller
-      await addItem(interaction.user.id, listing.itemId, listing.qty);
+      await addItem(uid, listing.itemId, listing.qty);
       listings.delete(id);
 
-      // Try to disable the posted message's button
       try {
         const channel = await interaction.client.channels.fetch(listing.channelId);
         const msg = await channel?.messages.fetch(listing.messageId);
@@ -341,56 +323,48 @@ module.exports = {
           const row = new ActionRowBuilder().addComponents(
             new ButtonBuilder()
               .setCustomId(`trade_buy_${id}`)
-              .setLabel('💰 Sold / Cancelled')
+              .setLabel(T(uid, 'trade.soldCancelledBtn'))
               .setStyle(ButtonStyle.Secondary)
               .setDisabled(true)
               .setEmoji('🚫')
           );
           await msg.edit({ components: [row] });
         }
-      } catch { /* message may be gone */ }
+      } catch {}
 
-      return interaction.reply(`✅ Cancelled listing **#${id}** — **${listing.qty}x ${itemById(listing.itemId).name}** returned to your inventory.`);
+      return interaction.reply(T(uid, 'trade.cancelled', { id, qty: listing.qty, name: itemById(listing.itemId).name }));
     }
 
     if (sub === 'offer') {
       const buyer = interaction.options.getUser('user');
-      let itemId = (interaction.options.getString('item') || '').toLowerCase();
+      let itemId = (interaction.options.getString('item') || '').toLowerCase().trim();
       const qty = interaction.options.getInteger('quantity') || 1;
       const price = interaction.options.getInteger('price') || MIN_OFFER_PRICE;
 
-      if (!buyer || buyer.id === interaction.user.id) {
-        return interaction.reply({ content: "❌ You can't offer to yourself. Mention another user.", flags: 64 });
+      if (!buyer || buyer.id === uid) {
+        return interaction.reply({ content: T(uid, 'trade.offerSelf'), flags: 64 });
       }
-      if (qty < 1) return interaction.reply({ content: '❌ Quantity must be at least 1.', flags: 64 });
+      if (qty < 1) return interaction.reply({ content: T(uid, 'trade.minQty1'), flags: 64 });
       if (price < MIN_OFFER_PRICE) {
-        return interaction.reply({
-          content: `❌ Minimum price is **${MIN_OFFER_PRICE} ${config.currencyName}** per item.`,
-          flags: 64,
-        });
+        return interaction.reply({ content: T(uid, 'trade.minOfferPrice', { min: MIN_OFFER_PRICE, coin: config.currencyName }), flags: 64 });
       }
 
       const item = resolveItem(itemId);
-      if (!item) return interaction.reply({ content: `❌ Item **${itemId}** not found.` + formatSuggestions(itemId), flags: 64 });
+      if (!item) return interaction.reply({ content: T(uid, 'trade.notFound', { item: itemId }) + formatSuggestions(itemId), flags: 64 });
       itemId = item.id;
       if (item.category === 'legendary_craft') {
-        return interaction.reply({
-          content: `❌ **${item.name}** is craft-only and cannot be traded.`,
-          flags: 64,
-        });
+        return interaction.reply({ content: T(uid, 'trade.craftOnly', { name: item.name }), flags: 64 });
       }
 
-      // Ownership check
-      const inv = await getInventory(interaction.user.id);
+      const inv = await getInventory(uid);
       const owned = inv.find((r) => r.itemId === itemId);
       if (!owned || owned.quantity < qty) {
-        return interaction.reply({ content: `❌ You don't have **${qty}x ${item.name}**.`, flags: 64 });
+        return interaction.reply({ content: T(uid, 'trade.notOwned', { qty, name: item.name }), flags: 64 });
       }
 
-      // Create the pending offer (item stays with seller until buyer accepts).
       const offer = {
         id: nextOfferId++,
-        sellerId: interaction.user.id,
+        sellerId: uid,
         buyerId: buyer.id,
         itemId,
         qty,
@@ -402,13 +376,12 @@ module.exports = {
       };
       pendingOffers.set(offer.id, offer);
 
-      // Post the offer with accept/decline buttons and ping the buyer.
       let posted;
       try {
         posted = await interaction.reply({
           content: `<@${buyer.id}>`,
-          embeds: [buildOfferEmbed(offer)],
-          components: [buildOfferButtons(offer.id)],
+          embeds: [buildOfferEmbed(offer, uid)],
+          components: [buildOfferButtons(offer.id, false, uid)],
           fetchReply: true,
         });
       } catch (err) {
@@ -418,24 +391,24 @@ module.exports = {
       offer.messageId = posted?.id;
       if (posted?.channel?.id) offer.channelId = posted.channel.id;
 
-      // Auto-expire after 2 minutes.
       offer.timeoutId = setTimeout(async () => {
         const current = pendingOffers.get(offer.id);
         if (!current) return;
         clearTimeout(current.timeoutId);
         pendingOffers.delete(offer.id);
-        await disableOfferMessage(interaction.client, current, `⏱️ Offer **#${offer.id}** to <@${buyer.id}> expired (no response in 2 min).`);
+        await disableOfferMessage(interaction.client, current, T(buyer.id, 'trade.offerExpiredMsg', { id: offer.id, buyer: buyer.id }));
       }, OFFER_EXPIRY_MS);
 
       return;
     }
+
+    return interaction.reply({ content: T(uid, 'trade.unknownSub'), flags: 64 });
   },
 
-  // Called from index.js for the Buy button / offer Accept/Decline buttons
   async handleComponent(interaction) {
     const customId = interaction.customId || '';
+    const uid = interaction.user.id;
 
-    // Direct trade offer buttons (accept / decline).
     if (customId.startsWith('trade_accept_') || customId.startsWith('trade_decline_')) {
       const offerId = parseInt(customId.replace(/^trade_(accept|decline)_/, ''), 10);
       const action = customId.startsWith('trade_accept_') ? 'accept' : 'decline';
@@ -454,37 +427,34 @@ module.exports = {
     }
 
     if (!listing) {
-      await interaction.editReply({ content: '❌ This listing is no longer available.', flags: 64 });
+      await interaction.editReply({ content: T(uid, 'trade.unavailable'), flags: 64 });
       return true;
     }
 
-    if (listing.sellerId === interaction.user.id) {
-      await interaction.editReply({ content: '❌ You cannot buy your own listing.', flags: 64 });
+    if (listing.sellerId === uid) {
+      await interaction.editReply({ content: T(uid, 'trade.ownListing'), flags: 64 });
       return true;
     }
 
-    const buyer = await getUser(interaction.user.id);
+    const buyer = await getUser(uid);
     const total = listing.price * listing.qty;
 
     if (buyer.balance < total) {
       await interaction.editReply({
-        content: `❌ You need **${total} ${config.currencyName}** to buy this. Your balance: **${buyer.balance}**.`,
+        content: T(uid, 'trade.needCoinsBuy', { total: fmtNum(uid, total), coin: config.currencyName, bal: fmtNum(uid, buyer.balance) }),
         flags: 64,
       });
       return true;
     }
 
-    // Transfer: buyer pays, seller receives, item moves
-    await updateBalance(interaction.user.id, -total);
+    await updateBalance(uid, -total);
     await updateBalance(listing.sellerId, total);
-    await addItem(interaction.user.id, listing.itemId, listing.qty);
-    await incrementQuest(interaction.user.id, 'trade');
+    await addItem(uid, listing.itemId, listing.qty);
+    await incrementQuest(uid, 'trade');
     await incrementQuest(listing.sellerId, 'trade');
 
     const item = itemById(listing.itemId);
-    const sellerMention = `<@${listing.sellerId}>`;
 
-    // Mark listing as sold + disable button
     listings.delete(listingId);
     try {
       const channel = await interaction.client.channels.fetch(listing.channelId);
@@ -493,23 +463,22 @@ module.exports = {
         const row = new ActionRowBuilder().addComponents(
           new ButtonBuilder()
             .setCustomId(`trade_buy_${listingId}`)
-            .setLabel('✅ Sold')
+            .setLabel(T(uid, 'trade.soldBtn'))
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(true)
             .setEmoji('✅')
         );
-        await msg.edit({ components: [row], embeds: [buildListingEmbed(listing)] });
+        await msg.edit({ components: [row], embeds: [buildListingEmbed(listing, uid)] });
       }
-    } catch { /* message may be gone */ }
+    } catch {}
 
-    // Notify the seller privately if possible
     try {
       const seller = await interaction.client.users.fetch(listing.sellerId);
-      await seller.send(`🔄 **Sold!** Your listing **${item.emoji} ${item.name} ×${listing.qty}** was bought for **${total} ${config.currencyName}**.`);
-    } catch { /* DMs closed */ }
+      await seller.send(T(listing.sellerId, 'trade.soldDM', { emoji: item.emoji, name: item.name, qty: listing.qty, total: fmtNum(listing.sellerId, total), coin: config.currencyName }));
+    } catch {}
 
     await interaction.editReply({
-      content: `✅ You bought **${listing.qty}x ${item.emoji} ${item.name}** for **${total} ${config.currencyName}**! It was added to your inventory.`,
+      content: T(uid, 'trade.bought', { qty: listing.qty, emoji: item.emoji, name: item.name, total: fmtNum(uid, total), coin: config.currencyName }),
       flags: 64,
     });
     return true;

@@ -2,6 +2,7 @@ const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { getUser, getInventory, updateBalance, addItem, setLastBattle, incrementBattleWin, incrementQuest } = require('../database');
 const shopItems = require('../shopItems');
 const config = require('../config');
+const { tSync: T, fmtNum } = require('../i18n');
 
 // PvE monster pool — 8 tiers scaling with player win count.
 // Tier selection is based on battleWins: the more you win, the tougher foes appear.
@@ -87,7 +88,8 @@ function pickMonster(battleWins, rng = Math.random) {
 }
 
 // Build the battle scene embed (animates HP bars that shrink each turn)
-function buildSceneEmbed({ player, monster, p, m, stats, log, phase }) {
+function buildSceneEmbed({ player, monster, p, m, stats, log, phase, userId = null }) {
+  const uid = userId || player?.userId || null;
   const playerPct = (p / stats.hp) * 100;
   const monsterPct = (m / monster.hp) * 100;
 
@@ -95,25 +97,25 @@ function buildSceneEmbed({ player, monster, p, m, stats, log, phase }) {
   let color = 0xf1c40f;
 
   if (phase === 'search') {
-    title = '🔍 Searching the wilds…';
+    title = T(uid, 'battle.search');
   } else if (phase === 'encounter') {
-    title = `⚔️ A wild ${monster.emoji} **${monster.name}** appeared!`;
+    title = T(uid, 'battle.encounter', { emoji: monster.emoji, name: monster.name });
   } else if (phase === 'end') {
     title = log.won
-      ? `⚔️ **Victory!** You defeated ${monster.emoji} ${monster.name}`
-      : `💀 **Defeat!** ${monster.emoji} ${monster.name} was too strong`;
+      ? T(uid, 'battle.victory', { emoji: monster.emoji, name: monster.name })
+      : T(uid, 'battle.defeat', { emoji: monster.emoji, name: monster.name });
     color = log.won ? 0x2ecc71 : 0xe74c3c;
   } else {
-    title = `⚔️ Battle vs ${monster.emoji} **${monster.name}**`;
+    title = T(uid, 'battle.vs', { emoji: monster.emoji, name: monster.name });
   }
 
   // Difficulty badge based on tier shift
   const diffLabel =
-    monster.diffShift === 1 ? ' 🔥 ELITE' :
-    monster.diffShift === -1 ? ' 🐣 Bandit' : '';
+    monster.diffShift === 1 ? T(uid, 'battle.elite') :
+    monster.diffShift === -1 ? T(uid, 'battle.bandit') : '';
 
   const lines = [];
-  lines.push(`**🦸 You**`);
+  lines.push(T(uid, 'battle.you'));
   lines.push(`❤️ ${hpBar(playerPct)} \`${Math.max(0, p)}/${stats.hp}\``);
   lines.push('');
   lines.push(`**${monster.emoji} ${monster.name}**${diffLabel}`);
@@ -129,26 +131,28 @@ function buildSceneEmbed({ player, monster, p, m, stats, log, phase }) {
     .setColor(color)
     .setTitle(title)
     .setDescription(lines.join('\n'))
-    .setFooter({ text: `⚔️ Wins: ${player.battleWins || 0} · Gear: 🗡️ATK ${stats.attack} · 🛡️DEF ${stats.defense} · 💨SPD ${stats.speed} · 💥Crit ${stats.crit}%` });
+    .setFooter({ text: T(uid, 'battle.footer', { wins: player.battleWins || 0, atk: stats.attack, def: stats.defense, spd: stats.speed, crit: stats.crit }) });
 }
 
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('battle')
     .setDescription('Fight a random monster for coins & loot'),
+  aliases: ['perang', 'tarung', 'fight', 'pve'],
 
   async execute(interaction) {
-    const user = await getUser(interaction.user.id);
+    const uid = interaction.user.id;
+    const user = await getUser(uid);
     const now = Date.now();
 
     // Cooldown
     const cdLeft = user.lastBattle + BATTLE_COOLDOWN_MS - now;
     if (cdLeft > 0) {
       const m = Math.ceil(cdLeft / 60000);
-      return interaction.reply(`⏳ You're tired from your last battle. Wait **${m} min**.`);
+      return interaction.reply(T(uid, 'battle.cooldown', { minutes: m }));
     }
 
-    const invMap = new Map((await getInventory(interaction.user.id)).map((r) => [r.itemId, r.quantity]));
+    const invMap = new Map((await getInventory(uid)).map((r) => [r.itemId, r.quantity]));
     const stats = computeStats(user, invMap);
     const monster = pickMonster(user.battleWins || 0);
 
@@ -160,7 +164,6 @@ module.exports = {
     const firstStrike = Math.random() < Math.min(0.9, 0.5 + stats.speed / 100);
     let playerTurn = firstStrike;
     let rounds = 0;
-    const actionLog = [];
     const fightMoves = [];
 
     while (p > 0 && m > 0 && rounds < 60) {
@@ -172,17 +175,23 @@ module.exports = {
         m = Math.max(0, m - finalDmg);
         playerTurn = false;
         fightMoves.push({
-          by: 'player', text: `🎽 You hit ${monster.emoji} **${monster.name}** for **${finalDmg}**${crit ? ' 💥CRIT!' : ''}`,
+          by: 'player',
+          text: T(uid, 'battle.hitPlayer', {
+            emoji: monster.emoji,
+            name: monster.name,
+            dmg: finalDmg,
+            crit: crit ? T(uid, 'battle.crit') : '',
+          }),
         });
       } else {
         const dmg = Math.max(1, Math.round(monster.attack + (Math.random() * 4 - 2)) - Math.floor(stats.defense / 2));
         p = Math.max(0, p - dmg);
         playerTurn = true;
         fightMoves.push({
-          by: 'monster', text: `🔥 ${monster.emoji} **${monster.name}** hits you for **${dmg}**`,
+          by: 'monster',
+          text: T(uid, 'battle.hitMonster', { emoji: monster.emoji, name: monster.name, dmg }),
         });
       }
-      // snapshot after this move for animation
       fightMoves[fightMoves.length - 1].snapshot = { p, m };
     }
 
@@ -195,14 +204,14 @@ module.exports = {
     let questProg = null;
     if (playerWon) {
       reward = Math.floor(Math.random() * (monster.rewardMax - monster.rewardMin + 1)) + monster.rewardMin;
-      await updateBalance(interaction.user.id, reward);
-      await incrementBattleWin(interaction.user.id);
-      questProg = await incrementQuest(interaction.user.id, 'battle');
+      await updateBalance(uid, reward);
+      await incrementBattleWin(uid);
+      questProg = await incrementQuest(uid, 'battle');
       for (const d of DROP_TABLE) {
         if (Math.random() < d.chance) {
           const item = shopItems.find((i) => i.id === d.itemId);
           if (item) {
-            await addItem(interaction.user.id, d.itemId, 1);
+            await addItem(uid, d.itemId, 1);
             droppedItem = item;
             didDrop = true;
           }
@@ -210,9 +219,8 @@ module.exports = {
         }
       }
     }
-    await setLastBattle(interaction.user.id, now);
+    await setLastBattle(uid, now);
 
-    // Normalize snapshots: cumulative HP after each move for the animation
     let cumP = pMax;
     let cumM = mMax;
     const steps = [];
@@ -229,19 +237,16 @@ module.exports = {
     try {
       await interaction.deferReply();
 
-      // Phase 1 — searching
       await interaction.editReply({
-        embeds: [buildSceneEmbed({ player: user, monster, p: pMax, m: mMax, stats, log: { lines: [] }, phase: 'search' })],
+        embeds: [buildSceneEmbed({ player: user, monster, p: pMax, m: mMax, stats, log: { lines: [] }, phase: 'search', userId: uid })],
       });
       await sleep(900);
 
-      // Phase 2 — encounter
       await interaction.editReply({
-        embeds: [buildSceneEmbed({ player: user, monster, p: pMax, m: mMax, stats, log: { lines: [] }, phase: 'encounter' })],
+        embeds: [buildSceneEmbed({ player: user, monster, p: pMax, m: mMax, stats, log: { lines: [] }, phase: 'encounter', userId: uid })],
       });
       await sleep(1000);
 
-      // Phase 3 — animate fight (cap animated steps to keep it snappy)
       const maxAnimSteps = 12;
       const animSteps = steps.slice(0, maxAnimSteps);
       const shownLog = [];
@@ -250,43 +255,40 @@ module.exports = {
         const mv = animSteps[i];
         shownLog.push(mv.text);
         await interaction.editReply({
-          embeds: [buildSceneEmbed({ player: user, monster, p: mv.p, m: mv.m, stats, log: { lines: shownLog }, phase: 'fight' })],
+          embeds: [buildSceneEmbed({ player: user, monster, p: mv.p, m: mv.m, stats, log: { lines: shownLog }, phase: 'fight', userId: uid })],
         });
         await sleep(ANIM_DELAY);
       }
 
-      // If battle continued past the animated cap, jump to final HP for the result
       const finalP = p;
       const finalM = m;
 
-      // Grant XP (30 - 60 XP on win, 15 XP on defeat)
       const xpEarned = playerWon ? Math.floor(Math.random() * 31) + 30 : 15;
       const { addXp } = require('../database');
       const { createLevelUpEmbed } = require('../levelHelper');
-      const levelResult = await addXp(interaction.user.id, xpEarned);
+      const levelResult = await addXp(uid, xpEarned);
 
-      // Phase 4 — result
       const finalLog = {
         lines: [...shownLog],
         won: playerWon,
       };
       if (playerWon) {
         finalLog.lines.push('');
-        finalLog.lines.push(`💰 **Reward:** +**${reward} ${config.currencyName}** · ⭐ **+${xpEarned} XP** (Lv. ${levelResult.newLevel})`);
-        if (didDrop) finalLog.lines.push(`🎁 **Loot:** ${droppedItem.emoji} **${droppedItem.name}**`);
-        if (questProg) finalLog.lines.push(`📜 **Quest:** ${questProg.label} — **${questProg.progress}/${questProg.goal}**`);
+        finalLog.lines.push(T(uid, 'battle.reward', { reward: fmtNum(uid, reward), coin: config.currencyName, xp: xpEarned, level: levelResult.newLevel }));
+        if (didDrop) finalLog.lines.push(T(uid, 'battle.loot', { emoji: droppedItem.emoji, name: droppedItem.name }));
+        if (questProg) finalLog.lines.push(T(uid, 'battle.quest', { label: T(uid, `quest.label.${questProg.type}`), progress: questProg.progress, goal: questProg.goal }));
       } else {
         finalLog.lines.push('');
         finalLog.lines.push(`⭐ **+${xpEarned} XP** (Lv. ${levelResult.newLevel})`);
-        finalLog.lines.push(`😵 Defeated! You have **${user.battleWins || 0} wins**. Upgrade your gear (🔨 craft / 🛒 shop) to push further!`);
+        finalLog.lines.push(T(uid, 'battle.defeatTip', { wins: user.battleWins || 0 }));
       }
 
       const finalEmbed = buildSceneEmbed({
-        player: user, monster, p: finalP, m: finalM, stats, log: { ...finalLog, won: playerWon }, phase: 'end',
+        player: user, monster, p: finalP, m: finalM, stats, log: { ...finalLog, won: playerWon }, phase: 'end', userId: uid,
       });
 
       const replyPayload = { embeds: [finalEmbed] };
-      const levelUp = createLevelUpEmbed(levelResult);
+      const levelUp = createLevelUpEmbed(levelResult, uid);
       if (levelUp) {
         replyPayload.embeds.push(levelUp.embed);
         if (levelUp.file) replyPayload.files = [levelUp.file];
@@ -295,16 +297,18 @@ module.exports = {
       await interaction.editReply(replyPayload);
     } catch (err) {
       console.error('❌ Battle animation error:', err);
-      // Fallback: if animation fails, still reply with the result
       try {
-        const lines = [`⚔️ **${playerWon ? 'Victory' : 'Defeat'}!**`, `**You:** ${Math.max(0, p)}/${stats.hp} · **${monster.name}:** ${Math.max(0, m)}/${monster.hp}`];
+        const lines = [
+          `⚔️ **${T(uid, playerWon ? 'battle.fallbackWin' : 'battle.fallbackLose')}!**`,
+          `**${T(uid, 'battle.fallbackYou')}:** ${Math.max(0, p)}/${stats.hp} · **${monster.name}:** ${Math.max(0, m)}/${monster.hp}`,
+        ];
         if (playerWon) {
-          lines.push(`💰 **Reward:** +**${reward} ${config.currencyName}**`);
-          if (didDrop) lines.push(`🎁 **Loot:** ${droppedItem.emoji} **${droppedItem.name}**`);
+          lines.push(T(uid, 'battle.reward', { reward: fmtNum(uid, reward), coin: config.currencyName, xp: 0, level: user.level || 1 }));
+          if (didDrop) lines.push(T(uid, 'battle.loot', { emoji: droppedItem.emoji, name: droppedItem.name }));
         }
         const embed = new EmbedBuilder()
           .setColor(playerWon ? 0x2ecc71 : 0xe74c3c)
-          .setTitle(playerWon ? `⚔️ Victory over ${monster.emoji} ${monster.name}` : `💀 Defeat! ${monster.emoji} ${monster.name}`)
+          .setTitle(playerWon ? T(uid, 'battle.victory', { emoji: monster.emoji, name: monster.name }) : T(uid, 'battle.defeat', { emoji: monster.emoji, name: monster.name }))
           .setDescription(lines.join('\n'));
         await interaction.editReply({ embeds: [embed] });
       } catch { /* ignore */ }

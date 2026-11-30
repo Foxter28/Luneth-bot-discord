@@ -28,17 +28,17 @@ function buildWelcomeEmbed(activePrefix, userId) {
   return embed;
 }
 
-function buildWelcomeSelect() {
+function buildWelcomeSelect(userId = null) {
   const menu = new StringSelectMenuBuilder()
     .setCustomId('help_category_select')
-    .setPlaceholder('📂 Browse commands by category…')
+    .setPlaceholder(T(userId, 'welcome.selectPlaceholder'))
     .addOptions([
-      { label: 'Economy', value: 'economy', emoji: '<:economy:1547167467896307733>' },
-      { label: 'Shop', value: 'shop', emoji: '<:shop:1547167662658953306>' },
-      { label: 'Adventure', value: 'adventure', emoji: '<:adventure:1547167417887752192>' },
-      { label: 'Gambling', value: 'gambling', emoji: '<:gambling:1547167541791563797>' },
-      { label: 'Games', value: 'games', emoji: '<:games:1547167596741398528>' },
-      { label: 'Admin', value: 'admin', emoji: '<:admin:1547167312757399552>' },
+      { label: T(userId, 'help.cat.economy'), value: 'economy', emoji: '<:economy:1547167467896307733>' },
+      { label: T(userId, 'help.cat.shop'), value: 'shop', emoji: '<:shop:1547167662658953306>' },
+      { label: T(userId, 'help.cat.adventure'), value: 'adventure', emoji: '<:adventure:1547167417887752192>' },
+      { label: T(userId, 'help.cat.gambling'), value: 'gambling', emoji: '<:gambling:1547167541791563797>' },
+      { label: T(userId, 'help.cat.games'), value: 'games', emoji: '<:games:1547167596741398528>' },
+      { label: T(userId, 'help.cat.admin'), value: 'admin', emoji: '<:admin:1547167312757399552>' },
     ]);
   return new ActionRowBuilder().addComponents(menu);
 }

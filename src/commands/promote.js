@@ -36,12 +36,13 @@ module.exports = {
   aliases: ['promotevoice', 'promote-voice'],
 
   async execute(interaction) {
+    const uid = interaction.user.id;
     if (!interaction.guild) {
-      return interaction.reply({ content: '❌ Command ini hanya bisa digunakan di server.', flags: 64 });
+      return interaction.reply({ content: T(uid, 'common.serverOnly'), flags: 64 });
     }
 
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
-      return interaction.reply({ content: '❌ Hanya administrator yang dapat menggunakan command ini.', flags: 64 });
+      return interaction.reply({ content: T(uid, 'common.adminOnly'), flags: 64 });
     }
 
     const targetChannel =
@@ -50,13 +51,9 @@ module.exports = {
 
     const embed = new EmbedBuilder()
       .setColor(0x5865f2)
-      .setTitle('🎙️ Voice Channel Hub')
-      .setDescription(
-        customMsg ||
-          'Ingin mengobrol atau mencari teman bicara? Masuk ke voice channel sekarang!\n\n' +
-          '👉 Klik tombol **Click Here** di bawah untuk langsung terhubung ke voice channel yang aktif!'
-      )
-      .setFooter({ text: 'Klik tombol di bawah untuk join / cari voice' })
+      .setTitle(T(uid, 'promote.panelTitle'))
+      .setDescription(customMsg || T(uid, 'promote.panelDefaultDesc'))
+      .setFooter({ text: T(uid, 'promote.panelFooter') })
       .setTimestamp();
 
     const row = new ActionRowBuilder().addComponents(
@@ -71,7 +68,7 @@ module.exports = {
       await interaction.reply({ embeds: [embed], components: [row] });
     } else {
       await targetChannel.send({ embeds: [embed], components: [row] });
-      await interaction.reply({ content: `✅ Panel promosi voice berhasil dikirim ke <#${targetChannel.id}>!`, flags: 64 });
+      await interaction.reply({ content: T(uid, 'promote.panelSent', { channel: targetChannel.id }), flags: 64 });
     }
   },
 

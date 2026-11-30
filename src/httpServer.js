@@ -12,17 +12,70 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { URL } = require('url');
 const { fetchWidget, fetchRoster, resolveMember } = require('./discordService');
 const { addComment, getAll: getComments } = require('./commentStore');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const SDK_DIR = path.resolve(__dirname, '..', 'node_modules', '@discord', 'embedded-app-sdk', 'output');
+
+// Short-lived cache for Discord access tokens + HMAC secret for session tokens
+const tokenUserCache = new Map(); // accessToken -> { id, username, expiresAt }
+const SESSION_SECRET = process.env.ACTIVITY_SESSION_SECRET || process.env.CLIENT_SECRET || process.env.DISCORD_TOKEN || crypto.randomBytes(32).toString('hex');
+
+function signSession(user) {
+  const payload = Buffer.from(JSON.stringify({ id: user.id, username: user.username, exp: Date.now() + 6 * 3600 * 1000 })).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifySession(token) {
+  if (!token || !token.includes('.')) return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  if (sig.length !== expected.length) return null;
+  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!data.id || Date.now() > data.exp) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+async function resolveActivityUser(authHeader) {
+  const token = String(authHeader || '').replace(/^Bearer\s+/i, '').trim();
+  if (!token) return null;
+
+  // 1. Check our signed session token
+  const sess = verifySession(token);
+  if (sess) return { id: sess.id, username: sess.username };
+
+  // 2. Check cached Discord token
+  const cached = tokenUserCache.get(token);
+  if (cached && cached.expiresAt > Date.now()) {
+    return { id: cached.id, username: cached.username };
+  }
+
+  // 3. Fallback: verify with Discord API once and cache
+  const me = await (await fetch('https://discord.com/api/v10/users/@me', {
+    headers: { Authorization: `Bearer ${token}` },
+  })).json();
+  if (!me?.id) return null;
+  tokenUserCache.set(token, { id: me.id, username: me.username, expiresAt: Date.now() + 30 * 60 * 1000 });
+  return { id: me.id, username: me.username };
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml; charset=utf-8',
   '.png': 'image/png',
@@ -102,10 +155,35 @@ const server = http.createServer(async (req, res) => {
     res.end('Bad request');
     return;
   }
-  const pathname = url.pathname;
+  let pathname = url.pathname;
+
+  // Normalize paths forwarded through Discord Activity URL mapping proxy
+  // (when "/" maps to ".../activity", subpaths arrive as "/activity/api/..." or "/activityapi/...").
+  if (pathname.startsWith('/activity/api/')) {
+    pathname = pathname.slice('/activity'.length);
+  } else if (pathname.startsWith('/activityapi/')) {
+    pathname = '/' + pathname.slice('/activity'.length);
+  }
+
+  // --- Activity: SDK ES module bundle (same-origin, zero external CDN) ---
+  if (pathname.startsWith('/activity/sdk/') || pathname.startsWith('/sdk/')) {
+    const rel = pathname.startsWith('/activity/sdk/')
+      ? pathname.slice('/activity/sdk/'.length)
+      : pathname.slice('/sdk/'.length);
+    const decodedRel = decodeURIComponent(rel).replace(/^\/+/, '');
+    const fullSdkPath = path.resolve(SDK_DIR, decodedRel);
+    if (!fullSdkPath.startsWith(SDK_DIR + path.sep) && fullSdkPath !== SDK_DIR) {
+      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Forbidden');
+      return;
+    }
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    return serveFile(res, fullSdkPath);
+  }
 
   // --- Activity: OAuth2 token exchange ---
-  // Discord SDK sends the code here; we exchange for access_token and cache it.
   if (pathname === '/api/activity/token' && req.method === 'POST') {
     let body = '';
     req.on('data', c => { body += c; if (body.length > 4096) req.destroy(); });
@@ -113,9 +191,16 @@ const server = http.createServer(async (req, res) => {
       try {
         const { code } = JSON.parse(body || '{}');
         if (!code) { res.writeHead(400, {'Content-Type':'application/json'}); res.end(JSON.stringify({error:'missing code'})); return; }
+        const clientId = process.env.ACTIVITY_APP_ID || process.env.CLIENT_ID || '1347890424919887892';
+        const clientSecret = process.env.ACTIVITY_CLIENT_SECRET || process.env.CLIENT_SECRET || '';
+        if (!clientSecret) {
+          res.writeHead(500, {'Content-Type':'application/json'});
+          res.end(JSON.stringify({ error: 'CLIENT_SECRET belum dikonfigurasi di server (Render Environment).' }));
+          return;
+        }
         const params = new URLSearchParams({
-          client_id: process.env.CLIENT_ID || '1347890424919887892',
-          client_secret: process.env.CLIENT_SECRET || '',
+          client_id: clientId,
+          client_secret: clientSecret,
           grant_type: 'authorization_code',
           code,
         });
@@ -125,10 +210,36 @@ const server = http.createServer(async (req, res) => {
           body: params.toString(),
         });
         const j = await r.json();
-        if (!r.ok) { res.writeHead(400, {'Content-Type':'application/json'}); res.end(JSON.stringify(j)); return; }
-        res.writeHead(200, {'Content-Type':'application/json'});
-        res.end(JSON.stringify({ access_token: j.access_token }));
-      } catch {
+        if (!r.ok || !j.access_token) {
+          res.writeHead(400, {'Content-Type':'application/json'});
+          res.end(JSON.stringify({ error: j.error_description || j.error || 'OAuth token exchange failed', detail: j }));
+          return;
+        }
+
+        // Resolve user once and issue signed session token + initial balance/lang
+        const me = await (await fetch('https://discord.com/api/v10/users/@me', {
+          headers: { Authorization: `Bearer ${j.access_token}` },
+        })).json();
+        if (!me?.id) {
+          res.writeHead(401, {'Content-Type':'application/json'});
+          res.end(JSON.stringify({ error: 'Failed to resolve Discord user' }));
+          return;
+        }
+        tokenUserCache.set(j.access_token, { id: me.id, username: me.username, expiresAt: Date.now() + 30 * 60 * 1000 });
+        const db = require('./database');
+        const { normalizeLang } = require('./i18n');
+        const user = await db.getUser(me.id);
+        const rawLang = await db.getUserLang(me.id).catch(() => 'en');
+        const sessionToken = signSession({ id: me.id, username: me.username });
+
+        res.writeHead(200, {'Content-Type':'application/json', 'Cache-Control':'no-store'});
+        res.end(JSON.stringify({
+          access_token: j.access_token,
+          session_token: sessionToken,
+          user: { id: me.id, username: me.global_name || me.username, balance: user.balance, lang: normalizeLang(rawLang) || 'en' },
+        }));
+      } catch (e) {
+        console.error('[activity/token]', e.message);
         res.writeHead(500, {'Content-Type':'application/json'});
         res.end(JSON.stringify({error:'server error'}));
       }
@@ -136,21 +247,17 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // --- Activity: get balance for authenticated user ---
+  // --- Activity: get balance & language for authenticated user ---
   if (pathname === '/api/activity/me' && req.method === 'GET') {
-    const authHeader = req.headers['authorization'] || '';
-    const token = authHeader.replace(/^Bearer\s+/i, '');
-    if (!token) { res.writeHead(401, {'Content-Type':'application/json'}); res.end(JSON.stringify({error:'no token'})); return; }
     try {
-      // Resolve Discord user from their access token
-      const me = await (await fetch('https://discord.com/api/v10/users/@me', {
-        headers: { Authorization: `Bearer ${token}` },
-      })).json();
-      if (!me.id) { res.writeHead(401, {'Content-Type':'application/json'}); res.end(JSON.stringify({error:'invalid token'})); return; }
+      const resolved = await resolveActivityUser(req.headers['authorization']);
+      if (!resolved) { res.writeHead(401, {'Content-Type':'application/json'}); res.end(JSON.stringify({error:'unauthorized'})); return; }
       const db = require('./database');
-      const user = await db.getUser(me.id);
+      const { normalizeLang } = require('./i18n');
+      const user = await db.getUser(resolved.id);
+      const rawLang = await db.getUserLang(resolved.id).catch(() => 'en');
       res.writeHead(200, {'Content-Type':'application/json', 'Cache-Control':'no-cache'});
-      res.end(JSON.stringify({ id: me.id, username: me.username, balance: user.balance }));
+      res.end(JSON.stringify({ id: resolved.id, username: resolved.username, balance: user.balance, lang: normalizeLang(rawLang) || 'en' }));
     } catch (e) {
       console.error('[activity/me]', e.message);
       res.writeHead(500, {'Content-Type':'application/json'});
@@ -159,70 +266,59 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // --- Activity: play slots (server-authoritative spin) ---
+  // --- Activity: play slots (server-authoritative spin synced with bot DB) ---
   if (pathname === '/api/activity/slots' && req.method === 'POST') {
     const authHeader = req.headers['authorization'] || '';
-    const token = authHeader.replace(/^Bearer\s+/i, '');
-    if (!token) { res.writeHead(401, {'Content-Type':'application/json'}); res.end(JSON.stringify({error:'no token'})); return; }
     let body = '';
     req.on('data', c => { body += c; if (body.length > 4096) req.destroy(); });
     req.on('end', async () => {
       try {
+        const resolved = await resolveActivityUser(authHeader);
+        if (!resolved) { res.writeHead(401, {'Content-Type':'application/json'}); res.end(JSON.stringify({error:'unauthorized'})); return; }
+
         const { bet } = JSON.parse(body || '{}');
         const betN = parseInt(bet, 10);
-        if (!betN || betN <= 0 || betN > 150000) {
+        const { SYMBOL_TABLE, MAX_BET } = require('./commands/slots');
+        if (!betN || betN <= 0 || betN > MAX_BET) {
           res.writeHead(400, {'Content-Type':'application/json'});
-          res.end(JSON.stringify({error:'invalid bet (1–150000)'}));
+          res.end(JSON.stringify({error:`invalid bet (1-${MAX_BET})`}));
           return;
         }
 
-        // Verify user identity
-        const me = await (await fetch('https://discord.com/api/v10/users/@me', {
-          headers: { Authorization: `Bearer ${token}` },
-        })).json();
-        if (!me.id) { res.writeHead(401, {'Content-Type':'application/json'}); res.end(JSON.stringify({error:'invalid token'})); return; }
-
         const db = require('./database');
-        const user = await db.getUser(me.id);
+        const user = await db.getUser(resolved.id);
         if (user.balance < betN) {
           res.writeHead(400, {'Content-Type':'application/json'});
           res.end(JSON.stringify({error:'insufficient balance', balance: user.balance}));
           return;
         }
 
-        // Server-side RNG (same logic as slots.js)
-        const SYMBOLS = [
-          { sym: '🍒', mult: 2,  w: 34 },
-          { sym: '🍋', mult: 3,  w: 26 },
-          { sym: '🍇', mult: 4,  w: 17 },
-          { sym: '⭐', mult: 6,  w: 11 },
-          { sym: '🌙', mult: 8,  w: 6  },
-          { sym: '💎', mult: 12, w: 6  },
-        ];
-        const TOTAL_W = SYMBOLS.reduce((s, x) => s + x.w, 0);
-        const MULT_MAP = Object.fromEntries(SYMBOLS.map(s => [s.sym, s.mult]));
-        function rndSym() {
-          let r = Math.random() * TOTAL_W;
-          for (const s of SYMBOLS) { r -= s.w; if (r <= 0) return s.sym; }
-          return SYMBOLS[SYMBOLS.length - 1].sym;
+        // Reuse symbol weights & multipliers from slots.js; map to clean icon keys (no Windows emoji)
+        const EMOJI_TO_KEY = { '🍒': 'cherry', '🍋': 'lemon', '🍇': 'grape', '⭐': 'star', '🌙': 'moon', '💎': 'diamond' };
+        const totalWeight = SYMBOL_TABLE.reduce((s, x) => s + x.weight, 0);
+        const multByKey = Object.fromEntries(SYMBOL_TABLE.map(s => [EMOJI_TO_KEY[s.emoji], s.multiplier]));
+        function rndKey() {
+          let r = Math.random() * totalWeight;
+          for (const s of SYMBOL_TABLE) { r -= s.weight; if (r <= 0) return EMOJI_TO_KEY[s.emoji]; }
+          return EMOJI_TO_KEY[SYMBOL_TABLE[SYMBOL_TABLE.length - 1].emoji];
         }
-        const grid = Array.from({length:3}, () => [rndSym(),rndSym(),rndSym()]);
+        const grid = Array.from({ length: 3 }, () => [rndKey(), rndKey(), rndKey()]);
         const paylines = [
-          {name:'Baris Atas',    c:[grid[0][0],grid[0][1],grid[0][2]]},
-          {name:'Baris Tengah',  c:[grid[1][0],grid[1][1],grid[1][2]]},
-          {name:'Baris Bawah',   c:[grid[2][0],grid[2][1],grid[2][2]]},
-          {name:'Diagonal ╲',   c:[grid[0][0],grid[1][1],grid[2][2]]},
-          {name:'Diagonal ╱',   c:[grid[2][0],grid[1][1],grid[0][2]]},
+          { key: 'row0', cells: [grid[0][0], grid[0][1], grid[0][2]] },
+          { key: 'row1', cells: [grid[1][0], grid[1][1], grid[1][2]] },
+          { key: 'row2', cells: [grid[2][0], grid[2][1], grid[2][2]] },
+          { key: 'diag1', cells: [grid[0][0], grid[1][1], grid[2][2]] },
+          { key: 'diag2', cells: [grid[2][0], grid[1][1], grid[0][2]] },
         ];
-        const wins = paylines.filter(p => p.c[0]===p.c[1] && p.c[1]===p.c[2]);
-        const totalMult = wins.reduce((s,p) => s + MULT_MAP[p.c[0]], 0);
+        const wins = paylines.filter(p => p.cells[0] === p.cells[1] && p.cells[1] === p.cells[2]);
+        const totalMult = wins.reduce((s, p) => s + multByKey[p.cells[0]], 0);
         const payout = Math.floor(betN * totalMult);
         const net = payout - betN;
-        await db.updateBalance(me.id, net);
-        const updated = await db.getUser(me.id);
+        await db.updateBalance(resolved.id, net);
+        const updated = await db.getUser(resolved.id);
 
-        res.writeHead(200, {'Content-Type':'application/json'});
-        res.end(JSON.stringify({ grid, wins: wins.map(w=>w.name), payout, net, balance: updated.balance }));
+        res.writeHead(200, {'Content-Type':'application/json', 'Cache-Control':'no-store'});
+        res.end(JSON.stringify({ grid, wins: wins.map(w => w.key), totalMult, payout, net, balance: updated.balance }));
       } catch (e) {
         console.error('[activity/slots]', e.message);
         res.writeHead(500, {'Content-Type':'application/json'});
@@ -328,16 +424,17 @@ const server = http.createServer(async (req, res) => {
 
   // --- Discord Activity entry ---
   // Discord requires COOP/COEP headers for the activity iframe to load.
-  if (pathname.startsWith('/activity')) {
-    const sub = pathname === '/activity' || pathname === '/activity/' ? 'index.html' : pathname.slice('/activity/'.length);
-    const activityPath = path.join(PUBLIC_DIR, 'activity', sub || 'index.html');
+  if (pathname === '/activity' || pathname.startsWith('/activity/')) {
+    const sub = pathname === '/activity' || pathname === '/activity/' ? 'index.html' : decodeURIComponent(pathname.slice('/activity/'.length)).replace(/^\/+/, '');
+    const activityRoot = path.join(PUBLIC_DIR, 'activity');
+    const activityPath = path.resolve(activityRoot, sub || 'index.html');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-    if (fs.existsSync(activityPath)) {
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    if ((activityPath.startsWith(activityRoot + path.sep) || activityPath === path.join(activityRoot, 'index.html')) && fs.existsSync(activityPath) && fs.statSync(activityPath).isFile()) {
       return serveFile(res, activityPath);
     }
-    // Fallback: serve index.html for SPA routing
-    const indexPath = path.join(PUBLIC_DIR, 'activity', 'index.html');
+    const indexPath = path.join(activityRoot, 'index.html');
     if (fs.existsSync(indexPath)) return serveFile(res, indexPath);
   }
 

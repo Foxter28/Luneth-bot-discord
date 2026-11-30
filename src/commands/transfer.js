@@ -1,7 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { getUser, updateBalance, incrementQuest } = require('../database');
 const config = require('../config');
-const { formatNumber } = require('../util');
+const { tSync: T, fmtNum } = require('../i18n');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -18,63 +18,55 @@ module.exports = {
         .setMinValue(1)
     ),
 
-  aliases: ['pay', 'tf', 'send'],
+  aliases: ['pay', 'tf', 'send', 'kirim'],
 
   async execute(interaction) {
+    const uid = interaction.user.id;
     const target = interaction.options.getUser('user');
     const amount = interaction.options.getInteger('amount');
 
     if (!target) {
-      return interaction.reply({
-        content: '<:cannot:1546422441125879818> Please specify a valid user to transfer coins to.',
-        flags: 64,
-      });
+      return interaction.reply({ content: T(uid, 'transfer.invalidUser'), flags: 64 });
     }
-
-    if (target.id === interaction.user.id) {
-      return interaction.reply({
-        content: '<:cannot:1546422441125879818> You cannot transfer coins to yourself!',
-        flags: 64,
-      });
+    if (target.id === uid) {
+      return interaction.reply({ content: T(uid, 'transfer.self'), flags: 64 });
     }
-
     if (target.bot) {
-      return interaction.reply({
-        content: '<:cannot:1546422441125879818> You cannot transfer coins to a bot!',
-        flags: 64,
-      });
+      return interaction.reply({ content: T(uid, 'transfer.bot'), flags: 64 });
     }
-
     if (!amount || amount <= 0) {
-      return interaction.reply({
-        content: '<:cannot:1546422441125879818> Amount must be at least 1 coin.',
-        flags: 64,
-      });
+      return interaction.reply({ content: T(uid, 'transfer.minAmount'), flags: 64 });
     }
 
-    const sender = await getUser(interaction.user.id);
+    const sender = await getUser(uid);
     if (sender.balance < amount) {
       return interaction.reply({
-        content: `<:cannot:1546422441125879818> You don't have enough coins! Your balance: **${formatNumber(sender.balance)} ${config.currencyName}**.`,
+        content: T(uid, 'transfer.insufficient', { bal: fmtNum(uid, sender.balance), coin: config.currencyName }),
         flags: 64,
       });
     }
 
-    // Deduct from sender and add to recipient
-    await updateBalance(interaction.user.id, -amount);
+    await updateBalance(uid, -amount);
     await updateBalance(target.id, amount);
 
-    const questProg = await incrementQuest(interaction.user.id, 'trade');
+    const questProg = await incrementQuest(uid, 'trade');
 
     const embed = new EmbedBuilder()
       .setColor(0x2ecc71)
-      .setTitle('💸 Transfer Successful')
+      .setTitle(T(uid, 'transfer.title'))
       .setDescription(
-        `**${interaction.user.username}** transferred **${formatNumber(amount)} ${config.currencyName}** to <@${target.id}>!\n\n` +
-          `💰 **Your new balance:** ${formatNumber(sender.balance - amount)} ${config.currencyName}` +
-          (questProg ? `\n\n📜 **Quest:** ${questProg.label} — **${questProg.progress}/${questProg.goal}**` : '')
+        T(uid, 'transfer.desc', {
+          sender: interaction.user.username,
+          amount: fmtNum(uid, amount),
+          coin: config.currencyName,
+          target: target.id,
+          bal: fmtNum(uid, sender.balance - amount),
+        }) +
+          (questProg
+            ? `\n\n${T(uid, 'work.quest', { label: T(uid, `quest.label.${questProg.type}`), progress: questProg.progress, goal: questProg.goal }).trimEnd()}`
+            : '')
       )
-      .setFooter({ text: `Recipient: ${target.username}` });
+      .setFooter({ text: T(uid, 'transfer.footer', { user: target.username }) });
 
     await interaction.reply({ embeds: [embed] });
   },

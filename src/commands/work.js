@@ -2,7 +2,7 @@ const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { getUser, getInventory, updateBalance, setLastWork, addItem, incrementQuest } = require('../database');
 const shopItems = require('../shopItems');
 const config = require('../config');
-const { formatNumber } = require('../util');
+const { tSync: T, fmtNum } = require('../i18n');
 
 // Dungeon pool — each is a themed "expedition" with its own reward range.
 // rewardMin/Max are base before gear bonus.
@@ -76,18 +76,20 @@ module.exports = {
         )
     ),
 
+  aliases: ['kerja', 'ekspedisi', 'expedition'],
+
   async execute(interaction) {
-    const user = await getUser(interaction.user.id);
+    const uid = interaction.user.id;
+    const user = await getUser(uid);
     const now = Date.now();
     const cooldown = config.workCooldownMinutes * 60 * 1000;
     const remaining = user.lastWork + cooldown - now;
 
     if (remaining > 0) {
       const minutes = Math.ceil(remaining / 60000);
-      return interaction.reply(`⏳ You're still recovering from your last expedition. Try again in **${minutes} minutes**.`);
+      return interaction.reply(T(uid, 'work.cooldown', { minutes }));
     }
 
-    // Pick dungeon (requested or random)
     const rawDungeon = (interaction.options.getString('dungeon') || '').toLowerCase().trim();
     let dungeon = null;
     if (rawDungeon) {
@@ -102,51 +104,58 @@ module.exports = {
       dungeon = DUNGEONS[Math.floor(Math.random() * DUNGEONS.length)];
     }
 
-    // Gear bonus: each point of ATK+DEF gives +0.5 coin, capped at +40%
-    const invMap = new Map((await getInventory(interaction.user.id)).map((r) => [r.itemId, r.quantity]));
+    const invMap = new Map((await getInventory(uid)).map((r) => [r.itemId, r.quantity]));
     const stats = getStats(user, invMap);
     const gearPower = stats.attack + stats.defense;
-    const bonusPct = Math.min(0.4, gearPower * 0.005); // up to +40%
+    const bonusPct = Math.min(0.4, gearPower * 0.005);
     const base = Math.floor(Math.random() * (dungeon.rewardMax - dungeon.rewardMin + 1)) + dungeon.rewardMin;
     const earned = Math.floor(base * (1 + bonusPct));
 
-    // Chance to find a monster drop (item)
     let droppedItem = null;
     if (Math.random() < dungeon.dropChance) {
       const dropId = dungeon.drops[Math.floor(Math.random() * dungeon.drops.length)];
       const item = shopItems.find((i) => i.id === dropId);
       if (item) {
-        await addItem(interaction.user.id, dropId, 1);
+        await addItem(uid, dropId, 1);
         droppedItem = item;
       }
     }
 
-    await updateBalance(interaction.user.id, earned);
-    await setLastWork(interaction.user.id, now);
-    const questProg = await incrementQuest(interaction.user.id, 'work');
+    await updateBalance(uid, earned);
+    await setLastWork(uid, now);
+    const questProg = await incrementQuest(uid, 'work');
 
-    // Grant XP (15 - 35 XP)
     const xpEarned = Math.floor(Math.random() * 21) + 15;
     const { addXp } = require('../database');
     const { createLevelUpEmbed } = require('../levelHelper');
-    const levelResult = await addXp(interaction.user.id, xpEarned);
+    const levelResult = await addXp(uid, xpEarned);
+
+    const dungeonName = T(uid, `work.dungeon.${dungeon.id}.name`);
+    const dungeonDesc = T(uid, `work.dungeon.${dungeon.id}.desc`);
+    const bonusStr = bonusPct > 0 ? T(uid, 'work.gearBonus', { pct: Math.round(bonusPct * 100) }) : '';
 
     const embed = new EmbedBuilder()
       .setColor(0x5865f2)
-      .setTitle(`🧭 Expedition: ${dungeon.name}`)
+      .setTitle(T(uid, 'work.title', { dungeon: dungeonName }))
       .setDescription(
-        `> ${dungeon.desc}\n\n` +
-          `🧑‍🚀 You explored and gathered **${formatNumber(earned)} ${config.currencyName}**${bonusPct > 0 ? ` _(incl. **+${Math.round(bonusPct * 100)}%** gear bonus)_` : ''}!\n` +
-          `⭐ **+${xpEarned} XP** (Level ${levelResult.newLevel})\n\n` +
-          (droppedItem ? `🎁 **Loot:** ${droppedItem.emoji} **${droppedItem.name}**\n` : '') +
-          (questProg ? `📜 **Quest:** ${questProg.label} — **${questProg.progress}/${questProg.goal}**\n` : '') +
+        `> ${dungeonDesc}\n\n` +
+          T(uid, 'work.gathered', { earned: fmtNum(uid, earned), coin: config.currencyName, bonus: bonusStr }) +
+          `\n⭐ **+${xpEarned} XP** (Level ${levelResult.newLevel})\n\n` +
+          (droppedItem ? T(uid, 'work.loot', { emoji: droppedItem.emoji, name: droppedItem.name }) : '') +
+          (questProg
+            ? T(uid, 'work.quest', {
+                label: T(uid, `quest.label.${questProg.type}`),
+                progress: questProg.progress,
+                goal: questProg.goal,
+              })
+            : '') +
           `⚔️ Gear: 🗡️ATK ${stats.attack} · 🛡️DEF ${stats.defense}`
       )
-      .setFooter({ text: `💼 Daily income expedition · Cooldown ${config.workCooldownMinutes} min · Check level: /level` });
+      .setFooter({ text: T(uid, 'work.footer', { minutes: config.workCooldownMinutes }) });
 
     const embeds = [embed];
     const files = [];
-    const levelUp = createLevelUpEmbed(levelResult);
+    const levelUp = createLevelUpEmbed(levelResult, uid);
     if (levelUp) {
       embeds.push(levelUp.embed);
       if (levelUp.file) files.push(levelUp.file);

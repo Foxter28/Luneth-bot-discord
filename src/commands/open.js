@@ -1,10 +1,10 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
-const { getUser, removeItem, addItem, getInventory } = require('../database');
+const { removeItem, addItem, getInventory } = require('../database');
 const shopItems = require('../shopItems');
 const config = require('../config');
 const { resolveItem } = require('../resolveItem');
+const { tSync: T, fmtNum } = require('../i18n');
 
-// Map crate id -> what it can drop (pools of shop categories)
 const CRATE_CONTENTS = {
   crate_common: { categories: ['material', 'common_weapon'], emoji: '<:commonchest:1546531615180595270>', label: 'Common' },
   crate_rare: { categories: ['rare_weapon', 'relic', 'offhand'], emoji: '<:rarechest:1546531721133162536>', label: 'Rare' },
@@ -16,11 +16,9 @@ function resolveCrateId(query) {
   const raw = String(query).toLowerCase().trim();
   if (CRATE_CONTENTS[raw]) return raw;
 
-  // Check if resolveItem matches a crate
   const item = resolveItem(raw);
   if (item && CRATE_CONTENTS[item.id]) return item.id;
 
-  // Check aliases like "legendary", "rare", "common"
   if (raw.includes('leg')) return 'crate_legendary';
   if (raw.includes('rar')) return 'crate_rare';
   if (raw.includes('com')) return 'crate_common';
@@ -33,39 +31,36 @@ module.exports = {
     .setName('open')
     .setDescription('Open a crate from your inventory')
     .addStringOption((opt) => opt.setName('crate').setDescription('Crate ID (from /shop)').setRequired(true)),
+  aliases: ['buka', 'peti'],
 
   async execute(interaction) {
+    const uid = interaction.user.id;
     const rawInput = interaction.options.getString('crate');
     const crateId = resolveCrateId(rawInput);
     const crate = crateId ? CRATE_CONTENTS[crateId] : null;
 
     if (!crate) {
-      return interaction.reply({
-        content: '❌ Not a valid crate. Try `crate_common`, `crate_rare`, or `crate_legendary`.',
-        flags: 64,
-      });
+      return interaction.reply({ content: T(uid, 'open.invalid'), flags: 64 });
     }
 
-    const inv = await getInventory(interaction.user.id);
+    const inv = await getInventory(uid);
     const crateRow = inv.find((r) => r.itemId === crateId);
 
     if (!crateRow || crateRow.quantity < 1) {
       return interaction.reply({
-        content: `❌ You don't have a **${crate.label} Crate**. Buy one from /shop first.`,
+        content: T(uid, 'open.notOwned', { label: crate.label }),
         flags: 64,
       });
     }
 
-    // Choose a random item from the crate's drop pools (multiple categories)
     const pool = shopItems.filter((i) => crate.categories.includes(i.category));
     if (pool.length === 0) {
-      return interaction.reply({ content: '❌ No items in this crate pool yet.', flags: 64 });
+      return interaction.reply({ content: T(uid, 'open.emptyPool'), flags: 64 });
     }
     const reward = pool[Math.floor(Math.random() * pool.length)];
 
-    // Consume one crate + grant the reward
-    await removeItem(interaction.user.id, crateId, 1);
-    await addItem(interaction.user.id, reward.id, 1);
+    await removeItem(uid, crateId, 1);
+    await addItem(uid, reward.id, 1);
 
     const path = require('path');
     const fs = require('fs');
@@ -73,14 +68,17 @@ module.exports = {
 
     const embed = new EmbedBuilder()
       .setColor(0xf1c40f)
-      .setTitle(`${crate.emoji} ${crate.label} Crate Opened!`)
+      .setTitle(T(uid, 'open.title', { emoji: crate.emoji, label: crate.label }))
       .setDescription(
-        `You opened a **${crate.label} Crate** and found…\n\n` +
-          `${reward.emoji} **${reward.name}** ✨\n` +
-          `(worth **${reward.price} ${config.currencyName}**)\n\n` +
-          `It was added to your inventory! 🎒`
+        T(uid, 'open.desc', {
+          label: crate.label,
+          emoji: reward.emoji,
+          name: reward.name,
+          price: fmtNum(uid, reward.price),
+          coin: config.currencyName,
+        })
       )
-      .setFooter({ text: `Use ${config.prefixAliases[0] || 'lu'}open ${crateId} to open more` });
+      .setFooter({ text: T(uid, 'open.footer', { prefix: config.prefixAliases[0] || 'lu', id: crateId }) });
 
     const files = [];
     if (reward.assetPath && fs.existsSync(reward.assetPath)) {

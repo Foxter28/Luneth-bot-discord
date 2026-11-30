@@ -2,10 +2,11 @@ const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const config = require('../config');
 const { getActivePrefixes } = require('../database');
 const { SYMBOL_TABLE, MAX_BET } = require('./slots');
-const { formatNumber } = require('../util');
+const { tSync: T, fmtNum } = require('../i18n');
 
 async function buildEmbed(interaction) {
   const guildId = interaction?.guild?.id;
+  const uid = interaction?.user?.id || null;
   const [activePrefix] = await getActivePrefixes(guildId, config.prefix, config.prefixAliases);
 
   const totalWeight = SYMBOL_TABLE.reduce((sum, s) => sum + s.weight, 0);
@@ -15,12 +16,10 @@ async function buildEmbed(interaction) {
     return `${s.emoji} **×${s.multiplier}** \`${chance}%\``;
   };
 
-  // Split payout into 2 side-by-side columns (common / rare)
   const half = Math.ceil(SYMBOL_TABLE.length / 2);
   const common = SYMBOL_TABLE.slice(0, half).map(fmtSymbol).join('\n');
   const rare = SYMBOL_TABLE.slice(half).map(fmtSymbol).join('\n');
 
-  // Exact per-line win chance (sum of p(symbol)^3), derived from weights
   let singleLine = 0;
   for (const s of SYMBOL_TABLE) singleLine += Math.pow(s.weight / totalWeight, 3);
   const pct = (n) => (n * 100).toFixed(2).replace(/\.?0+$/, '');
@@ -28,43 +27,28 @@ async function buildEmbed(interaction) {
 
   return new EmbedBuilder()
     .setColor(0xf1c40f)
-    .setTitle('** 🎰 Gambling Info **')
-    .setDescription(
-      ` ● 🎰 Slots\n` +
-      `Match **3 in a row** on any of the **5 paylines** ` +
-      `(**3 rows** + **2 diagonals X**) — multipliers **stack**!`
-    )
+    .setTitle(T(uid, 'gambling.title'))
+    .setDescription(T(uid, 'gambling.desc'))
     .addFields(
-      // ── Category 1: Slots ──
-      { name: '🍒 Common', value: common, inline: true },
-      { name: '💎 Rare', value: rare, inline: true },
-      { name: '📈 Win Rates', value: `**${pct(singleLine)}%** / line\n**27.16%** any win`, inline: true },
-      { name: '🎯 Exactly 1 Line', value: '**23.17%**', inline: true },
-      { name: '✨ 2+ Lines', value: '**4.00%**', inline: true },
-      { name: '➕ Horiz + Diag', value: '**2.84%**', inline: true },
-      { name: '💎 Jackpot (💎×3)', value: `**${pJackpot.toFixed(3)}%**`, inline: true },
-      { name: '🎲 Try It', value: `\`${activePrefix}slots 100\``, inline: true },
-      { name: '🚫 Max Bet', value: `**${formatNumber(MAX_BET)} ${config.currencyName}**`, inline: true },
+      { name: T(uid, 'gambling.common'), value: common, inline: true },
+      { name: T(uid, 'gambling.rare'), value: rare, inline: true },
+      { name: T(uid, 'gambling.winRates'), value: T(uid, 'gambling.winRatesVal', { pct: pct(singleLine) }), inline: true },
+      { name: T(uid, 'gambling.oneLine'), value: '**23.17%**', inline: true },
+      { name: T(uid, 'gambling.twoLines'), value: '**4.00%**', inline: true },
+      { name: T(uid, 'gambling.horizDiag'), value: '**2.84%**', inline: true },
+      { name: T(uid, 'gambling.jackpot'), value: `**${pJackpot.toFixed(3)}%**`, inline: true },
+      { name: T(uid, 'gambling.tryIt'), value: `\`${activePrefix}slots 100\``, inline: true },
+      { name: T(uid, 'gambling.maxBet'), value: `**${fmtNum(uid, MAX_BET)} ${config.currencyName}**`, inline: true },
 
-      // ── Category 2: Coinflip (full-width, bold field name = sub-title) ──
-      {
-        name: ' ● 🪙 Coinflip',
-        value: 'Bet on **heads** or **tails** — a correct guess wins **2×** your bet.',
-        inline: false,
-      },
-      { name: '📜 Default', value: 'If you don\'t pick a side, it\'s **heads** by default.', inline: true },
-      { name: '🎲 Try It', value: `\`${activePrefix}coinflip 100\``, inline: true },
-      { name: '🚫 Max Bet', value: `**${formatNumber(MAX_BET)} ${config.currencyName}**`, inline: true },
+      { name: T(uid, 'gambling.cfTitle'), value: T(uid, 'gambling.cfVal'), inline: false },
+      { name: T(uid, 'gambling.cfDefaultName'), value: T(uid, 'gambling.cfDefaultVal'), inline: true },
+      { name: T(uid, 'gambling.tryIt'), value: `\`${activePrefix}coinflip 100\``, inline: true },
+      { name: T(uid, 'gambling.maxBet'), value: `**${fmtNum(uid, MAX_BET)} ${config.currencyName}**`, inline: true },
 
-      // ── Category 3: Bomber (Mines) ──
-      {
-        name: ' ● 💣 Bomber (Mines)',
-        value: '3x3 grid with **3 hidden bombs** 💣 and **6 diamonds** 💎. Reveal diamonds to multiply your payout and cash out anytime!',
-        inline: false,
-      },
-      { name: '📈 Multipliers', value: '`1.4x` · `2.0x` · `3.2x` · `5.5x` · `12x` · `35x`', inline: true },
-      { name: '🎲 Try It', value: `\`${activePrefix}bomber 1000\` or \`${activePrefix}bomber all\``, inline: true },
-      { name: '🚫 Max Bet', value: `**10.000 ${config.currencyName}**`, inline: true }
+      { name: T(uid, 'gambling.bomberTitle'), value: T(uid, 'gambling.bomberVal'), inline: false },
+      { name: T(uid, 'gambling.multipliers'), value: '`1.4x` · `2.0x` · `3.2x` · `5.5x` · `12x` · `35x`', inline: true },
+      { name: T(uid, 'gambling.tryIt'), value: T(uid, 'gambling.bomberTry', { prefix: activePrefix }), inline: true },
+      { name: T(uid, 'gambling.maxBet'), value: `**${fmtNum(uid, 10000)} ${config.currencyName}**`, inline: true }
     );
 }
 
@@ -73,10 +57,7 @@ module.exports = {
     .setName('gambling')
     .setDescription('Gambling info: slot payouts, coinflip & bomber rules'),
 
-  // Alias for prefix commands: "lug" = "lu" + "g" → gambling
-  aliases: ['g'],
-
-  // Exported so "<prefix> slots/coinflip/gambling info" can show it in index.js
+  aliases: ['g', 'judi'],
   buildEmbed,
 
   async execute(interaction) {
