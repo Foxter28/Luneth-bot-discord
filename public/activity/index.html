@@ -1044,12 +1044,24 @@ async function initAuth() {
 
   try {
     $('auth-msg').textContent = tr().stepSdk;
-    const { DiscordSDK } = await withTimeout(import('./sdk/index.mjs'), 12000, 'Load Discord SDK');
+    const { DiscordSDK } = await withTimeout(import('/activity/sdk/index.mjs'), 12000, 'Load Discord SDK');
 
-    $('auth-msg').textContent = tr().stepReady;
-    const closePromise = new Promise((_, reject) => { rejectOnClose = reject; });
-    const discordSdk = new DiscordSDK(CLIENT_ID, { disableConsoleLogOverride: true });
-    await withTimeout(Promise.race([discordSdk.ready(), closePromise]), 15000, 'Discord handshake');
+    // Lightweight ping probe: proves whether the Discord client is answering RPC at all
+    // and whether it rejects the handshake (GET_CHANNEL is a no-payload safe command).
+    // The probe must fire with no await before it, else it races the 15s timeout.
+    let handshakeState = 'sent';
+    let discordSdk;
+    try {
+      $('auth-msg').textContent = tr().stepReady;
+      const closePromise = new Promise((_, reject) => { rejectOnClose = reject; });
+      discordSdk = new DiscordSDK(CLIENT_ID, { disableConsoleLogOverride: true });
+      discordSdk.sendCommand({ cmd: 'GET_CHANNEL', args: {} })
+        .then(() => { handshakeState = 'ok'; })
+        .catch(err => { handshakeState = `rpc-error ${err?.code ?? ''}: ${err?.message ?? err}`; });
+      await withTimeout(Promise.race([discordSdk.ready(), closePromise]), 15000, 'Discord handshake');
+    } catch (hsErr) {
+      throw new Error(`${hsErr.message} [probe=${handshakeState}]`);
+    }
 
     $('auth-msg').textContent = tr().stepAuth;
     const { code } = await withTimeout(
