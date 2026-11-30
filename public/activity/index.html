@@ -1025,6 +1025,7 @@ let stats = null;
 
 async function initAuth() {
   const debugEvents = [];
+  const qpFrame = new URLSearchParams(location.search).get('frame_id') || 'MISSING';
   let rejectOnClose = null;
   const onMsg = (ev) => {
     const tuple = ev.data;
@@ -1033,7 +1034,12 @@ async function initAuth() {
       debugEvents.push(`op=${op} origin=${ev.origin}`);
       // DiscordSDK silently swallows Opcodes.CLOSE (2); surface the real reason immediately.
       if (op === 2 && rejectOnClose) {
-        rejectOnClose(new Error(`Discord CLOSE (${payload?.code}): ${payload?.message || 'Unknown close reason'}`));
+        const d = {
+          op, code: payload?.code, frameId: qpFrame, referrer: document.referrer,
+          parentOrigin: (() => { try { return window.parent.location.hostname; } catch { return 'cross-origin'; } })(),
+          rpcTarget: document.referrer && document.referrer.includes('discord.com') ? 'referrer' : 'window.parent',
+        };
+        rejectOnClose(new Error(`Discord CLOSE (${payload?.code}): ${payload?.message || 'Unknown close reason'} [${JSON.stringify(d)}]`));
       }
       if (op === 1 && payload?.evt === 'ERROR' && rejectOnClose) {
         rejectOnClose(new Error(`Discord RPC ERROR (${payload?.data?.code}): ${payload?.data?.message || 'Unknown error'}`));
