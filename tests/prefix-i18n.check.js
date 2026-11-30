@@ -76,6 +76,12 @@ assert.ok(/setInterval\(\(\)\s*=>\s*\{\s*void refresh(All|Balance)\(\);\s*\},\s*
 assert.ok(actHtml.includes('./api/activity/lobby'), 'Activity must load real stat panels from /api/activity/lobby');
 assert.ok(actHtml.includes("document.addEventListener('visibilitychange'") && actHtml.includes("window.addEventListener('focus'"), 'Activity must resync balance on focus/visibility');
 assert.ok(actHtml.includes('/asset/activity/Luneth%20Anime%20Nightscape%20Banner.png'), 'Activity must show the supplied banner');
+assert.ok(/id="ad-slide-[123]"/g.test(actHtml) && (actHtml.match(/id="ad-slide-[123]"/g) || []).length === 3, 'Activity must expose exactly 3 ad slides');
+assert.ok(actHtml.includes('data-image=""'), 'Remaining ad slots must stay image-less until the user adds photos');
+assert.ok(actHtml.includes('data-image="/asset/activity/poster/photo-1.png"'), 'First ad must use the supplied poster');
+assert.ok(actHtml.includes("setInterval(() => showAd(adIndex + 1), 5000)"), 'Ads must rotate automatically');
+assert.ok(/lobby: \[[^\]]*'panel-ads'/.test(actHtml), 'Broadcast carousel must live in lobby');
+assert.ok(/games: \[[^\]]*'panel-slots'/.test(actHtml), 'Slot gambling must live under Games navigation');
 const domIds = new Set([...actHtml.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
 const domRefs = [...actHtml.matchAll(/\$\('([^']+)'\)/g)].map(m => m[1]);
 const missingDomIds = [...new Set(domRefs.filter(id => !domIds.has(id)))];

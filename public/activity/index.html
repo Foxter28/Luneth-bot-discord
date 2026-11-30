@@ -265,6 +265,67 @@
     .hero-art { position: absolute; right: -6%; bottom: -8%; width: 56%; z-index: 1; opacity: .95; }
     .hero-art svg { width: 100%; height: auto; }
 
+    /* Broadcast carousel — 3 ad slots. Set data-image on a .ad-slide to mount a photo later. */
+    .panel-ads {
+      grid-column: 8 / 13; grid-row: 1 / 8; padding: 14px;
+      background: linear-gradient(165deg, var(--purple), var(--deep-purple) 45%, var(--near-black));
+    }
+    .ad-frame {
+      position: relative; flex: 1; min-height: 260px; margin-top: 12px; overflow: hidden;
+      border: 2px solid var(--white); background: rgba(7,5,14,.6);
+    }
+    .ad-frame::after {
+      content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background: linear-gradient(0deg, rgba(7,5,14,.95) 0%, rgba(7,5,14,.35) 70%, rgba(7,5,14,.55) 100%);
+    }
+    .ad-photo {
+      position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; opacity: .72;
+    }
+    .ad-photo[hidden] { display: none; }
+    .ad-slide {
+      position: absolute; inset: 0; z-index: 2; padding: 16px;
+      display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 44px;
+      opacity: 0; transform: translateX(16px);
+      transition: opacity .4s ease, transform .4s cubic-bezier(.22,1,.36,1);
+    }
+    .ad-slide.active { opacity: 1; transform: none; }
+    .ad-kicker {
+      font-family: var(--font-mono); font-size: .55rem; font-weight: 800; letter-spacing: .1em;
+      color: var(--soft-purple); margin-bottom: 6px;
+    }
+    .ad-title {
+      font-family: var(--font-display); font-size: clamp(1.25rem, 2.8vw, 1.95rem);
+      line-height: 1; letter-spacing: .03em; text-shadow: 3px 3px 0 var(--near-black);
+    }
+    .ad-desc { font-size: .68rem; line-height: 1.5; color: var(--muted); margin-top: 8px; max-width: 32ch; }
+    .ad-footer { position: absolute; left: 16px; right: 16px; bottom: 12px; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ad-counter { font-family: var(--font-mono); font-size: .58rem; font-weight: 800; color: var(--gold); }
+    .ad-dots { display: flex; gap: 5px; }
+    .ad-dot {
+      width: 11px; height: 11px; padding: 0; cursor: pointer;
+      background: transparent; border: 1.5px solid var(--white);
+    }
+    .ad-dot.active { background: var(--bright-purple); box-shadow: 2px 2px 0 var(--near-black); }
+    @media (prefers-reduced-motion: reduce) { .ad-slide { transition: none; } }
+
+    /* Lobby quick links */
+    .quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+    .quick-card {
+      display: flex; flex-direction: column; gap: 4px; text-align: left; cursor: pointer;
+      background: var(--deep-purple); border: 2px solid var(--white); color: var(--white);
+      padding: 9px 10px; box-shadow: 3px 3px 0 var(--purple); transition: transform .15s, box-shadow .15s;
+    }
+    .quick-card:hover { transform: translate(-2px,-2px); box-shadow: 5px 5px 0 var(--bright-purple); }
+    .quick-card b { font-family: var(--font-display); letter-spacing: .04em; font-size: .9rem; }
+    .quick-card span { font-family: var(--font-mono); font-size: .52rem; color: var(--muted); letter-spacing: .05em; }
+    .quick-grid.wide { grid-column: 1 / 13; }
+    .panel-mini { grid-column: 1 / 7; grid-row: 6 / 9; padding: 12px; }
+    .panel-mini.alt { grid-column: 7 / 13; }
+    .coming-soon {
+      margin-top: 8px; padding: 7px 9px; border: 1.5px dashed var(--purple);
+      font-family: var(--font-mono); font-size: .56rem; color: var(--muted); letter-spacing: .05em;
+    }
+
     /* Slot panel */
     .panel-slots {
       grid-column: 8 / 13; grid-row: 1 / 8;
@@ -454,7 +515,10 @@
       .sidebar { grid-column: 2; grid-row: 3; border-left: none; border-top: 2px solid var(--white); flex-direction: row; flex-wrap: wrap; }
       .sidebar .module { flex: 1 1 260px; }
       .panel-hero { grid-column: 1 / 13; grid-row: 2 / 6; }
-      .panel-slots { grid-column: 1 / 13; grid-row: 6 / 12; }
+      .panel-ads { grid-column: 1 / 13; grid-row: 6 / 11; }
+      .panel-mini, .panel-mini.alt { grid-column: 1 / 7; grid-row: 11 / 14; }
+      .panel-mini.alt { grid-column: 7 / 13; }
+      .panel-slots { grid-column: 1 / 13; grid-row: 14 / 20; }
       .panel-quest { grid-column: 1 / 7; grid-row: 12 / 18; }
       .panel-wordle { grid-column: 7 / 13; grid-row: 12 / 15; }
       .panel-mine { grid-column: 7 / 13; grid-row: 15 / 18; }
@@ -474,10 +538,12 @@
       .xp-row, .rank-pill { display: none; }
       .coin-amount { font-size: .72rem; }
       .stage { padding: 10px; gap: 10px; grid-auto-rows: 38px; }
-      .panel-hero, .panel-slots, .panel-quest, .panel-wordle, .panel-mine, .panel-craft, .panel-vault {
+      .panel-hero, .panel-ads, .panel-mini, .panel-mini.alt, .panel-slots, .panel-quest, .panel-wordle, .panel-mine, .panel-craft, .panel-vault {
         grid-column: 1 / 13;
       }
       .panel-hero { grid-row: auto; min-height: 220px; }
+      .panel-ads { grid-row: auto; min-height: 260px; }
+      .panel-mini, .panel-mini.alt { grid-row: auto; }
       .panel-slots { grid-row: auto; }
       .panel-quest { grid-row: auto; min-height: 150px; }
       .panel-wordle, .panel-mine, .panel-craft, .panel-vault { grid-row: auto; }
@@ -586,8 +652,8 @@
         <p class="hero-quote" id="hero-quote">"Your world. Your journey. Your story."</p>
         <p class="hero-desc" id="hero-desc">Explore activities, collect rewards, and build your own adventure.</p>
         <div class="hero-actions">
-          <button class="btn-primary" onclick="scrollToPanel('panel-slots')" id="hero-cta-primary">PLAY SLOTS</button>
-          <button class="btn-secondary" onclick="scrollToPanel('panel-vault')" id="hero-cta-secondary">VIEW COLLECTION</button>
+          <button class="btn-primary" onclick="showSection('games', this)" id="hero-cta-primary">PLAY SLOTS</button>
+          <button class="btn-secondary" onclick="scrollToPanel('panel-news')" id="hero-cta-secondary">VIEW COLLECTION</button>
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
@@ -610,6 +676,53 @@
         </svg>
       </div>
     </section>
+
+    <article class="panel panel-ads" id="panel-ads" data-category="all lobby">
+      <span class="callout purple" id="ads-callout">SIARAN // LIVE</span>
+      <span class="stamp" id="ads-stamp">ON AIR</span>
+      <div class="panel-head-row">
+        <h2 class="panel-title" style="font-size:1.2rem" id="ads-title">LUNETH NEWS</h2>
+        <span class="status-pill" id="ads-status">3 SIARAN</span>
+      </div>
+      <div class="ad-frame" id="ad-frame">
+        <img class="ad-photo" id="ad-photo-1" data-image="/asset/activity/poster/photo-1.png" alt="" hidden>
+        <img class="ad-photo" id="ad-photo-2" data-image="" alt="" hidden>
+        <img class="ad-photo" id="ad-photo-3" data-image="" alt="" hidden>
+        <div class="ad-slide active" id="ad-slide-1">
+          <span class="ad-kicker" id="ad-kicker-1">SIARAN // 01</span>
+          <div class="ad-title" id="ad-title-1">SLOT MINI</div>
+          <p class="ad-desc" id="ad-desc-1">Putar mesin 3×3 di Activity ini. Foto iklan menyusul.</p>
+          <div class="ad-footer"><span class="ad-counter" id="ad-counter">01 / 03</span><div class="ad-dots"><button class="ad-dot active" data-ad="1" id="ad-dot-1" aria-label="Iklan 1"></button><button class="ad-dot" data-ad="2" id="ad-dot-2" aria-label="Iklan 2"></button><button class="ad-dot" data-ad="3" id="ad-dot-3" aria-label="Iklan 3"></button></div></div>
+        </div>
+        <div class="ad-slide" id="ad-slide-2">
+          <span class="ad-kicker" id="ad-kicker-2">SIARAN // 02</span>
+          <div class="ad-title" id="ad-title-2">MISI HARIAN</div>
+          <p class="ad-desc" id="ad-desc-2">Selesaikan target harian dan klaim hadiah lewat bot Discord.</p>
+        </div>
+        <div class="ad-slide" id="ad-slide-3">
+          <span class="ad-kicker" id="ad-kicker-3">SIARAN // 03</span>
+          <div class="ad-title" id="ad-title-3">LUWORDLE</div>
+          <p class="ad-desc" id="ad-desc-3">Sandi harian menunggu dipecahkan. Kasih foto iklanmu nanti.</p>
+        </div>
+      </div>
+    </article>
+
+    <div class="quick-grid wide" id="lobby-quick">
+      <button class="quick-card" onclick="showSection('games', this)" id="quick-slots"><b id="quick-slots-title">SLOT MINI</b><span id="quick-slots-sub">MAIN DI ACTIVITY</span></button>
+      <button class="quick-card" onclick="showSection('games', this)" id="quick-quest"><b id="quick-quest-title">MISI HARIAN</b><span id="quick-quest-sub">DI DISCORD</span></button>
+    </div>
+
+    <article class="panel panel-mini" id="panel-event" data-category="all lobby">
+      <span class="callout" id="event-callout">BAB 01 // EVENT</span>
+      <h2 class="panel-title" style="font-size:1rem" id="event-title">EVENT ARCADE</h2>
+      <div class="coming-soon" id="event-soon">COMING SOON — EVENT BARU AKAN DIUMUMKAN DI SINI.</div>
+    </article>
+
+    <article class="panel panel-mini alt" id="panel-news" data-category="all lobby">
+      <span class="callout" id="news-callout">BAB 02 // UPDATE</span>
+      <h2 class="panel-title" style="font-size:1rem" id="news-title">UPDATE TERBARU</h2>
+      <div class="coming-soon" id="news-soon">COMING SOON — CATATAN PEMBARUAN AKAN MUNCUL DI SINI.</div>
+    </article>
 
     <article class="panel panel-slots interactive" id="panel-slots" data-category="all play">
       <span class="callout purple" id="slots-callout">FEATURED // SLOT MINI</span>
@@ -817,6 +930,15 @@ const TEXT = {
     heroDesc: 'Slot Mini bisa kamu mainkan langsung di sini. Game lain dibuka lewat perintah bot di Discord.',
     heroCtaPrimary: 'MAIN SLOT',
     heroCtaSecondary: 'LIHAT KOLEKSI',
+    adsCallout: 'SIARAN // LIVE', adsStamp: 'ON AIR', adsTitle: 'LUNETH NEWS', adsStatus: (n) => `${n} SIARAN`,
+    adKicker: (n) => `SIARAN // ${String(n).padStart(2,'0')}`,
+    adTitle1: 'SLOT MINI', adDesc1: 'Putar mesin 3×3 di Activity ini. Foto iklan menyusul.',
+    adTitle2: 'MISI HARIAN', adDesc2: 'Selesaikan target harian dan klaim hadiah lewat bot Discord.',
+    adTitle3: 'LUWORDLE', adDesc3: 'Sandi harian menunggu dipecahkan. Kasih foto iklanmu nanti.',
+    quickSlotsTitle: 'SLOT MINI', quickSlotsSub: 'MAIN DI ACTIVITY',
+    quickQuestTitle: 'MISI HARIAN', quickQuestSub: 'DI DISCORD',
+    eventCallout: 'BAB 01 // EVENT', eventTitle: 'EVENT ARCADE', eventSoon: 'COMING SOON — EVENT BARU AKAN DIUMUMKAN DI SINI.',
+    newsCallout: 'BAB 02 // UPDATE', newsTitle: 'UPDATE TERBARU', newsSoon: 'COMING SOON — CATATAN PEMBARUAN AKAN MUNCUL DI SINI.',
     slotsCallout: 'UNGGULAN // SLOT MINI',
     slotsStamp: 'MAIN SEKARANG',
     slotsTitle: 'SLOT MINI',
@@ -888,6 +1010,15 @@ const TEXT = {
     heroDesc: 'Slot Mini is playable right here. Open the other games with bot commands in Discord.',
     heroCtaPrimary: 'PLAY SLOTS',
     heroCtaSecondary: 'VIEW COLLECTION',
+    adsCallout: 'BROADCAST // LIVE', adsStamp: 'ON AIR', adsTitle: 'LUNETH NEWS', adsStatus: (n) => `${n} BROADCASTS`,
+    adKicker: (n) => `BROADCAST // ${String(n).padStart(2,'0')}`,
+    adTitle1: 'SLOT MINI', adDesc1: 'Spin the 3×3 machine right here in the Activity. Ad art coming soon.',
+    adTitle2: 'DAILY QUEST', adDesc2: 'Finish today’s objective and claim your reward through the Discord bot.',
+    adTitle3: 'LUWORDLE', adDesc3: 'The daily cipher is waiting. Drop your ad art in when ready.',
+    quickSlotsTitle: 'SLOT MINI', quickSlotsSub: 'PLAY IN ACTIVITY',
+    quickQuestTitle: 'DAILY QUEST', quickQuestSub: 'IN DISCORD',
+    eventCallout: 'ACT 01 // EVENT', eventTitle: 'EVENT ARCADE', eventSoon: 'COMING SOON — NEW EVENTS WILL BE ANNOUNCED HERE.',
+    newsCallout: 'ACT 02 // UPDATE', newsTitle: 'LATEST UPDATE', newsSoon: 'COMING SOON — PATCH NOTES WILL APPEAR HERE.',
     slotsCallout: 'FEATURED // SLOT MINI',
     slotsStamp: 'PLAY NOW',
     slotsTitle: 'SLOT MINI',
@@ -974,6 +1105,25 @@ function applyLang() {
   $('hero-desc').textContent = L.heroDesc;
   $('hero-cta-primary').textContent = L.heroCtaPrimary;
   $('hero-cta-secondary').textContent = L.heroCtaSecondary;
+  $('ads-callout').textContent = L.adsCallout;
+  $('ads-stamp').textContent = L.adsStamp;
+  $('ads-title').textContent = L.adsTitle;
+  $('ads-status').textContent = L.adsStatus(3);
+  for (let i = 1; i <= 3; i++) {
+    $(`ad-kicker-${i}`).textContent = L.adKicker(i);
+    $(`ad-title-${i}`).textContent = L[`adTitle${i}`];
+    $(`ad-desc-${i}`).textContent = L[`adDesc${i}`];
+  }
+  $('quick-slots-title').textContent = L.quickSlotsTitle;
+  $('quick-slots-sub').textContent = L.quickSlotsSub;
+  $('quick-quest-title').textContent = L.quickQuestTitle;
+  $('quick-quest-sub').textContent = L.quickQuestSub;
+  $('event-callout').textContent = L.eventCallout;
+  $('event-title').textContent = L.eventTitle;
+  $('event-soon').textContent = L.eventSoon;
+  $('news-callout').textContent = L.newsCallout;
+  $('news-title').textContent = L.newsTitle;
+  $('news-soon').textContent = L.newsSoon;
   $('slots-callout').textContent = L.slotsCallout;
   $('slots-stamp').textContent = L.slotsStamp;
   $('slots-title').textContent = L.slotsTitle;
@@ -1334,14 +1484,14 @@ function showResult(text, cls) {
 // Section = the 3 top-level screens (Lobby / Games / Ranks). It picks which
 // panels are visible; the mode tabs inside Games narrow it further.
 const SECTIONS = {
-  lobby: ['panel-hero', 'panel-slots'],
-  games: ['panel-quest', 'panel-wordle', 'panel-mine', 'panel-craft', 'panel-vault'],
+  lobby: ['panel-hero', 'panel-ads', 'lobby-quick', 'panel-event', 'panel-news'],
+  games: ['panel-slots', 'panel-quest', 'panel-wordle', 'panel-mine', 'panel-craft', 'panel-vault'],
   ranks: null, // null = let mode tabs control the stage (nothing hidden)
 };
 
-function showSection(name, btn) {
+function showSection(name, _btn) {
   document.querySelectorAll('.rail-item').forEach(b => b.classList.remove('active'));
-  (btn || document.getElementById('rail-home'))?.classList.add('active');
+  (document.getElementById(`rail-${name}`) || document.getElementById(`rail2-${name}`))?.classList.add('active');
   if (name === 'ranks') {
     filterPanels(document.querySelector('.mode-tab.active')?.dataset.filter || 'all');
     document.getElementById('module-coins')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1349,7 +1499,7 @@ function showSection(name, btn) {
     return;
   }
   const keep = SECTIONS[name] || [];
-  document.querySelectorAll('.stage .panel').forEach(p => {
+  document.querySelectorAll('.stage .panel, .stage .quick-grid').forEach(p => {
     p.style.display = !keep.length || keep.includes(p.id) ? '' : 'none';
   });
   setHeading(name);
@@ -1367,7 +1517,7 @@ function filterPanels(cat, btn) {
     document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
     btn.classList.add('active');
   }
-  document.querySelectorAll('.stage .panel').forEach(p => {
+  document.querySelectorAll('.stage .panel, .stage .quick-grid').forEach(p => {
     const cats = (p.dataset.category || 'all').split(' ');
     p.style.display = cat === 'all' || cats.includes(cat) ? '' : 'none';
   });
@@ -1396,9 +1546,41 @@ $('panel-slots').addEventListener('click', e => {
   if (!e.target.closest('button, input, .slot-machine')) scrollToPanel('panel-slots');
 });
 
+// ── Broadcast carousel (3 ad slots; drop images into data-image later) ─────
+let adIndex = 1;
+let adTimer = null;
+function showAd(n) {
+  adIndex = ((n - 1) % 3) + 1;
+  for (let i = 1; i <= 3; i++) {
+    $(`ad-slide-${i}`)?.classList.toggle('active', i === adIndex);
+    $(`ad-dot-${i}`)?.classList.toggle('active', i === adIndex);
+    const img = $(`ad-photo-${i}`);
+    const src = img?.dataset.image || '';
+    if (img) {
+      img.hidden = !src || i !== adIndex;
+      if (src && img.getAttribute('src') !== src) img.src = src;
+    }
+  }
+  const counter = $('ad-counter');
+  if (counter) counter.textContent = `${String(adIndex).padStart(2,'0')} / 03`;
+}
+function startAds() {
+  showAd(1);
+  if (adTimer) clearInterval(adTimer);
+  adTimer = setInterval(() => showAd(adIndex + 1), 5000);
+}
+document.querySelectorAll('.ad-dot').forEach(dot => {
+  dot.addEventListener('click', () => { showAd(+dot.dataset.ad); startAds(); });
+});
+
+function scrollToPanel(id) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 applyIcons();
 applyLang();
-setHeading('lobby');
+showSection('lobby');
+startAds();
 initAuth();
 </script>
 </body>
