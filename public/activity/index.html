@@ -702,6 +702,7 @@
       <div class="panel-head-row">
         <h2 class="panel-title" style="font-size:1.1rem" id="craft-title">CRAFTING</h2>
         <span class="where-badge" data-where="discord">DI DISCORD</span>
+        <span class="status-pill" id="craft-materials">0 MATERIALS</span>
       </div>
       <p class="panel-desc" id="craft-desc">Fuse mined crystals into weapons & artifacts.</p>
     </article>
@@ -1023,57 +1024,6 @@ let sessionToken = null;
 let userInfo = null;
 let stats = null;
 
-// Raw RPC fallback: HELLO proves the parent listens, so talk the protocol directly.
-// Re-resolves the RPC source and origin so retries after a failed 1003 can still win.
-async function rawRpc(clientId, debugEvents) {
-  const qp = new URLSearchParams(location.search);
-  const parent = window.parent.opener ?? window.parent;
-  const origins = [document.referrer, window.location.origin].filter(Boolean);
-  for (const origin of origins) {
-    const result = await new Promise(resolve => {
-      const nonce = crypto.randomUUID();
-      const timer = setTimeout(() => { window.removeEventListener('message', onFrame); resolve({ error: { code: 'TIMEOUT', message: 'no READY' } }); }, 8000);
-      const onFrame = ev => {
-        if (!Array.isArray(ev.data)) return;
-        const [op, p] = ev.data;
-        debugEvents.push(`raw op=${op} origin=${ev.origin}`);
-        if (op === 2) { clearTimeout(timer); window.removeEventListener('message', onFrame); resolve({ error: { code: p?.code, message: p?.message } }); }
-        if (op === 1 && p?.cmd === 'DISPATCH' && p?.evt === 'READY') {
-          clearTimeout(timer); window.removeEventListener('message', onFrame); resolve({ ready: p.data });
-        }
-        if (op === 1 && p?.evt === 'ERROR' && p?.nonce === nonce) {
-          clearTimeout(timer); window.removeEventListener('message', onFrame); resolve({ error: p.data });
-        }
-      };
-      window.addEventListener('message', onFrame);
-      parent.postMessage([0, { v: 1, encoding: 'json', client_id: clientId, frame_id: qp.get('frame_id') }], origin);
-    });
-    if (result.ready) {
-      const frame = (cmd, args) => new Promise((resolve, reject) => {
-        const nonce = crypto.randomUUID();
-        const timer = setTimeout(() => reject(new Error(`RPC timeout: ${cmd}`)), 20000);
-        const onReply = ev => {
-          if (!Array.isArray(ev.data) || ev.data[0] !== 1 || ev.data[1]?.nonce !== nonce) return;
-          clearTimeout(timer); window.removeEventListener('message', onReply);
-          const p = ev.data[1];
-          if (p.evt === 'ERROR') reject(p.data); else resolve(p.data);
-        };
-        window.addEventListener('message', onReply);
-        parent.postMessage([1, { cmd, args, nonce }], origin);
-      });
-      return {
-        commands: {
-          authorize: ({ client_id, response_type, state, prompt, scope }) =>
-            frame('AUTHORIZE', { client_id, response_type, state, prompt, scope }),
-          authenticate: ({ access_token }) => frame('AUTHENTICATE', { access_token }),
-        },
-      };
-    }
-    if (result.error?.code && result.error.code !== 'TIMEOUT') throw result.error;
-  }
-  throw new Error('parent never spoke RPC');
-}
-
 async function initAuth() {
   const debugEvents = [];
   const qpFrame = new URLSearchParams(location.search).get('frame_id') || 'MISSING';
@@ -1106,17 +1056,9 @@ async function initAuth() {
     $('auth-msg').textContent = tr().stepReady;
     const closePromise = new Promise((_, reject) => { rejectOnClose = reject; });
     let discordSdk = new DiscordSDK(CLIENT_ID, { disableConsoleLogOverride: true });
-    // No await between constructor and ready(): the handshake must be the very next thing.
-    // If HELLO arrives but READY never does, retry once via raw RPC (see rawRpc).
-    const readyResult = await withTimeout(
-      Promise.race([discordSdk.ready().then(() => 'ready'), closePromise]),
-      25000,
-      'Discord handshake'
-    ).catch(err => {
-      if (debugEvents.some(e => e.startsWith('op=3'))) return rawRpc(CLIENT_ID, debugEvents);
-      throw err;
-    });
-    if (readyResult && readyResult !== 'ready') discordSdk = readyResult;
+    // Keep the official SDK path. If it times out after HELLO, surface that plain
+    // diagnostic instead of retrying through an untrusted RPC shim.
+    await withTimeout(Promise.race([discordSdk.ready(), closePromise]), 25000, 'Discord handshake');
 
     $('auth-msg').textContent = tr().stepAuth;
     const { code } = await withTimeout(
