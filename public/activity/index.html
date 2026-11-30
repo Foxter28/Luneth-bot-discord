@@ -347,7 +347,9 @@
   </main>
 
 <script type="module">
-const CLIENT_ID = '1347890424919887892';
+// Auto-detect the Discord Application ID from `<app_id>.discordsays.com` when running inside Discord.
+const hostAppId = location.hostname.match(/^(\d+)\.discordsays\.com$/i)?.[1];
+const CLIENT_ID = hostAppId || '1347890424919887892';
 const $ = id => document.getElementById(id);
 
 // Custom SVG icons matching Lunera's dark moon/fantasy palette (no default Windows emojis)
@@ -487,13 +489,32 @@ async function initAuth() {
   $('auth-status').style.display = 'block';
   $('lobby').classList.add('hidden');
 
+  const debugEvents = [];
+  let rejectOnClose = null;
+  const onMsg = (ev) => {
+    const tuple = ev.data;
+    if (Array.isArray(tuple)) {
+      const [op, payload] = tuple;
+      debugEvents.push(`op=${op} origin=${ev.origin}`);
+      // DiscordSDK silently swallows Opcodes.CLOSE (2); surface the real reason immediately!
+      if (op === 2 && rejectOnClose) {
+        rejectOnClose(new Error(`Discord CLOSE (${payload?.code}): ${payload?.message || 'Unknown close reason'}`));
+      }
+      if (op === 1 && payload?.evt === 'ERROR' && rejectOnClose) {
+        rejectOnClose(new Error(`Discord RPC ERROR (${payload?.data?.code}): ${payload?.data?.message || 'Unknown error'}`));
+      }
+    }
+  };
+  window.addEventListener('message', onMsg);
+
   try {
     $('auth-msg').textContent = tr().stepSdk;
     const { DiscordSDK } = await withTimeout(import('./sdk/index.mjs'), 12000, 'Load Discord SDK');
 
     $('auth-msg').textContent = tr().stepReady;
-    const discordSdk = new DiscordSDK(CLIENT_ID);
-    await withTimeout(discordSdk.ready(), 12000, 'Discord handshake');
+    const closePromise = new Promise((_, reject) => { rejectOnClose = reject; });
+    const discordSdk = new DiscordSDK(CLIENT_ID, { disableConsoleLogOverride: true });
+    await withTimeout(Promise.race([discordSdk.ready(), closePromise]), 15000, 'Discord handshake');
 
     $('auth-msg').textContent = tr().stepAuth;
     const { code } = await withTimeout(
@@ -537,15 +558,19 @@ async function initAuth() {
       applyLang();
     }
 
+    window.removeEventListener('message', onMsg);
     renderUserBar();
     $('auth-status').style.display = 'none';
     $('lobby').classList.remove('hidden');
     if (new URLSearchParams(location.search).get('game') === 'slots') showSlots();
   } catch (e) {
+    window.removeEventListener('message', onMsg);
     console.error('Activity auth error:', e);
+    const qp = new URLSearchParams(location.search);
+    const diag = `host=${location.hostname} | client=${CLIENT_ID} | frame=${qp.has('frame_id')} | platform=${qp.get('platform') || '-'} | ref=${document.referrer || '-'} | msgs=[${debugEvents.slice(0, 4).join(', ')}]`;
     $('auth-status').innerHTML =
       `<div class="moon-logo">${ICONS.moon}</div>` +
-      `<div class="error-box"><strong>${tr().authFail}</strong><br>${e?.message || e}</div>` +
+      `<div class="error-box"><strong>${tr().authFail}</strong><br>${e?.message || e}<br><small style="opacity:.7;display:block;margin-top:6px;word-break:break-all">${diag}</small></div>` +
       `<button class="retry-btn" id="retry-auth-btn">${tr().retry}</button>`;
     $('retry-auth-btn')?.addEventListener('click', () => location.reload());
   }

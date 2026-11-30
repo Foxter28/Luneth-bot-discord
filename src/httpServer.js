@@ -177,9 +177,7 @@ const server = http.createServer(async (req, res) => {
       res.end('Forbidden');
       return;
     }
-    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     return serveFile(res, fullSdkPath);
   }
 
@@ -423,14 +421,11 @@ const server = http.createServer(async (req, res) => {
   }
 
   // --- Discord Activity entry ---
-  // Discord requires COOP/COEP headers for the activity iframe to load.
   if (pathname === '/activity' || pathname.startsWith('/activity/')) {
     const sub = pathname === '/activity' || pathname === '/activity/' ? 'index.html' : decodeURIComponent(pathname.slice('/activity/'.length)).replace(/^\/+/, '');
     const activityRoot = path.join(PUBLIC_DIR, 'activity');
     const activityPath = path.resolve(activityRoot, sub || 'index.html');
-    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     if ((activityPath.startsWith(activityRoot + path.sep) || activityPath === path.join(activityRoot, 'index.html')) && fs.existsSync(activityPath) && fs.statSync(activityPath).isFile()) {
       return serveFile(res, activityPath);
     }
