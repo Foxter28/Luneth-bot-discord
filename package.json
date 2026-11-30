@@ -5,6 +5,7 @@
   "main": "src/index.js",
   "type": "commonjs",
   "scripts": {
+    "postinstall": "node scripts/build-activity-sdk.mjs",
     "start": "node --experimental-sqlite src/index.js",
     "deploy": "node src/deploy-commands.js",
     "build": "npm install && node src/deploy-commands.js",
@@ -17,5 +18,8 @@
     "discord.js": "^14.14.1",
     "dotenv": "^16.4.5",
     "node-cron": "^3.0.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

@@ -66,7 +66,8 @@ for (const c of loaded) {
 // 4. Activity HTML sanity check: no external unpkg.com, no Windows default emojis in HTML/JS
 const actHtml = fs.readFileSync(path.join(__dirname, '..', 'public', 'activity', 'index.html'), 'utf8');
 assert.ok(!actHtml.includes('unpkg.com'), 'Activity must not depend on blocked external CDN');
-assert.ok(actHtml.includes('/activity/sdk/index.mjs'), 'Activity must load bundled Discord SDK by absolute path (proxy strips /activity prefix)');
+assert.ok(actHtml.includes("import('./sdk.js')"), 'Activity must load the single-file SDK bundle (proxy cannot serve the multi-file tree)');
+assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'activity', 'sdk.js')), 'public/activity/sdk.js must be built (npm run build:activity-sdk)');
 assert.ok(!/[🎰🪙💣⚔️🍒🍋🍇⭐🌙💎👤💰🎉😔]/.test(actHtml), 'Activity must not contain Windows default emojis');
 assert.ok(/setInterval\(\(\)\s*=>\s*\{\s*void refresh(All|Balance)\(\);\s*\},\s*\d+\)/.test(actHtml), 'Activity must poll fresh balance');
 assert.ok(actHtml.includes('./api/activity/lobby'), 'Activity must load real stat panels from /api/activity/lobby');

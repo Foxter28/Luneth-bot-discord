@@ -1044,7 +1044,7 @@ async function initAuth() {
 
   try {
     $('auth-msg').textContent = tr().stepSdk;
-    const { DiscordSDK } = await withTimeout(import('/activity/sdk/index.mjs'), 12000, 'Load Discord SDK');
+    const { DiscordSDK } = await withTimeout(import('./sdk.js'), 12000, 'Load Discord SDK');
 
     // Lightweight ping probe: proves whether the Discord client is answering RPC at all
     // and whether it rejects the handshake (GET_CHANNEL is a no-payload safe command).
