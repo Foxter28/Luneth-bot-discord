@@ -1103,33 +1103,20 @@ async function initAuth() {
     $('auth-msg').textContent = tr().stepSdk;
     const { DiscordSDK } = await withTimeout(import('./sdk.js'), 12000, 'Load Discord SDK');
 
-    // Lightweight ping probe: proves whether the Discord client is answering RPC at all
-    // and whether it rejects the handshake (GET_CHANNEL is a no-payload safe command).
-    // The probe must fire with no await before it, else it races the 15s timeout.
-    // Diagnostic probe: HELLO means the parent is listening but rejected our SDK
-    // handshake. In that case fall back to talking the RPC protocol directly instead
-    // of giving up — /activity/sdk.js is a merged-file bundle and its sdk_version
-    // may be older than what this Discord client accepts.
-    let handshakeState = 'sent';
-    let discordSdk;
-    try {
-      $('auth-msg').textContent = tr().stepReady;
-      const closePromise = new Promise((_, reject) => { rejectOnClose = reject; });
-      discordSdk = new DiscordSDK(CLIENT_ID, { disableConsoleLogOverride: true });
-      await withTimeout(Promise.race([discordSdk.ready(), closePromise]), 6000, 'Discord handshake');
-    } catch (hsErr) {
-      if (debugEvents.some(e => e.startsWith('op=3'))) {
-        // ponytail: minimal hand-rolled RPC client (HELLO seen, READY never came).
-        // Remove once the official bundle's handshake is confirmed accepted.
-        try {
-          discordSdk = await rawRpc(CLIENT_ID, debugEvents);
-        } catch (rawErr) {
-          throw new Error(`${hsErr.message} [probe=${handshakeState}] [raw=${rawErr?.code ?? ''}: ${rawErr?.message ?? rawErr}]`);
-        }
-      } else {
-        throw new Error(`${hsErr.message} [probe=${handshakeState}]`);
-      }
-    }
+    $('auth-msg').textContent = tr().stepReady;
+    const closePromise = new Promise((_, reject) => { rejectOnClose = reject; });
+    discordSdk = new DiscordSDK(CLIENT_ID, { disableConsoleLogOverride: true });
+    // No await between constructor and ready(): the handshake must be the very next thing.
+    // If HELLO arrives but READY never does, retry once via raw RPC (see rawRpc).
+    const readyResult = await withTimeout(
+      Promise.race([discordSdk.ready().then(() => 'ready'), closePromise]),
+      25000,
+      'Discord handshake'
+    ).catch(err => {
+      if (debugEvents.some(e => e.startsWith('op=3'))) return rawRpc(CLIENT_ID, debugEvents);
+      throw err;
+    });
+    if (readyResult && readyResult !== 'ready') discordSdk = readyResult;
 
     $('auth-msg').textContent = tr().stepAuth;
     const { code } = await withTimeout(
@@ -1168,20 +1155,28 @@ async function initAuth() {
     if (userInfo.lang && TEXT[userInfo.lang]) lang = userInfo.lang;
 
     window.removeEventListener('message', onMsg);
-    await refreshAll();
+    // ponytail: data load must not fail auth. Overlay hides now; panels show 0 until sync.
+    await refreshAll().catch(err => console.error('refreshAll:', err));
     applyLang();
-$('auth-status').classList.add('hidden');
+    $('auth-status')?.classList.add('hidden');
     startSync();
   } catch (e) {
     window.removeEventListener('message', onMsg);
     console.error('Activity auth error:', e);
     const qp = new URLSearchParams(location.search);
     const diag = `host=${location.hostname} | client=${CLIENT_ID} | frame=${qp.has('frame_id')} | platform=${qp.get('platform') || '-'} | ref=${document.referrer || '-'} | msgs=[${debugEvents.slice(0, 4).join(', ')}]`;
-    $('auth-msg').innerHTML =
-      `<span class="error-box"><strong>${tr().authFail}</strong><br>${e?.message || e}<small>${diag}</small></span>` +
-      `<button class="btn-primary" style="margin-top:12px" id="retry-auth-btn">${tr().retry}</button>`;
-    $('auth-spinner').style.display = 'none';
-    $('retry-auth-btn')?.addEventListener('click', () => location.reload());
+    const msgEl = document.getElementById('auth-msg');
+    if (msgEl) {
+      msgEl.innerHTML =
+        `<span class="error-box"><strong>${tr().authFail}</strong><br>${e?.message || e}<small>${diag}</small></span>` +
+        `<button class="btn-primary" style="margin-top:12px" id="retry-auth-btn">${tr().retry}</button>`;
+      document.getElementById('retry-auth-btn')?.addEventListener('click', () => location.reload());
+    } else {
+      document.body.insertAdjacentHTML('beforeend',
+        `<div class="overlay"><div class="auth-card"><p class="auth-msg"><span class="error-box">${e?.message || e}<small>${diag}</small></span></p></div></div>`);
+    }
+    const spinner = document.getElementById('auth-spinner');
+    if (spinner) spinner.style.display = 'none';
   }
 }
 
