@@ -264,6 +264,62 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // --- Activity: lobby snapshot (profile, quest, standings, stands-in for the chronicle log) ---
+  if (pathname === '/api/activity/lobby' && req.method === 'GET') {
+    try {
+      const resolved = await resolveActivityUser(req.headers['authorization']);
+      if (!resolved) { res.writeHead(401, {'Content-Type':'application/json'}); res.end(JSON.stringify({error:'unauthorized'})); return; }
+      const db = require('./database');
+      const shopItems = require('./shopItems');
+      const uid = resolved.id;
+      const [user, stamina, quest, inv, wstats, coins, levels, guild] = await Promise.all([
+        db.getUser(uid),
+        db.getStamina(uid),
+        db.getQuest(uid),
+        db.getInventory(uid),
+        db.getWordleStats(uid),
+        db.getLeaderboard(5),
+        db.getLevelLeaderboard(5),
+        db.getStreakUser(uid).catch(() => null),
+      ]);
+      const nameOf = id => (id === uid ? resolved.username : id);
+      res.writeHead(200, {'Content-Type':'application/json', 'Cache-Control':'no-cache'});
+      res.end(JSON.stringify({
+        profile: {
+          level: user.level || 1,
+          xp: user.xp || 0,
+          xpNeeded: db.getXpForLevel(user.level || 1),
+          coins: user.balance,
+          stamina,
+          staminaMax: db.STAMINA_MAX,
+          streak: guild?.current_streak || 0,
+        },
+        quest: { type: quest.type, progress: quest.progress, goal: quest.goal, reward: quest.reward, claimed: quest.claimed },
+        wordle: { streak: wstats.current_streak || 0, best: wstats.best_streak || 0, games: wstats.games || 0 },
+        // ponytail: no transactions table exists, so "chronicle" = current stands. Add a ledger table when real history is wanted.
+        chronicle: [
+          { key: 'wordle', label: 'LuWordle', value: `${wstats.current_streak || 0}× · ${wstats.wins || 0}W` },
+          { key: 'streak', label: 'Chat streak', value: `${guild?.current_streak || 0}d` },
+          { key: 'level', label: 'Level', value: `${user.level || 1} · ${user.xp || 0} XP` },
+          { key: 'stamina', label: 'Stamina', value: `${stamina}/${db.STAMINA_MAX}` },
+        ],
+        inventory: inv.map(r => {
+          const item = shopItems.find(i => i.id === r.itemId);
+          return { id: r.itemId, name: item?.name || r.itemId, qty: r.quantity, category: item?.category || 'material' };
+        }),
+        rankings: {
+          coins: coins.map((r, i) => ({ rank: i + 1, name: nameOf(r.userId), score: r.balance })),
+          levels: levels.map((r, i) => ({ rank: i + 1, name: nameOf(r.userId), score: r.level, xp: r.xp })),
+        },
+      }));
+    } catch (e) {
+      console.error('[activity/lobby]', e.message);
+      res.writeHead(500, {'Content-Type':'application/json'});
+      res.end(JSON.stringify({error:'server error'}));
+    }
+    return;
+  }
+
   // --- Activity: play slots (server-authoritative spin synced with bot DB) ---
   if (pathname === '/api/activity/slots' && req.method === 'POST') {
     const authHeader = req.headers['authorization'] || '';
