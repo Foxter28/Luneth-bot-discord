@@ -1023,6 +1023,57 @@ let sessionToken = null;
 let userInfo = null;
 let stats = null;
 
+// Raw RPC fallback: HELLO proves the parent listens, so talk the protocol directly.
+// Re-resolves the RPC source and origin so retries after a failed 1003 can still win.
+async function rawRpc(clientId, debugEvents) {
+  const qp = new URLSearchParams(location.search);
+  const parent = window.parent.opener ?? window.parent;
+  const origins = [document.referrer, window.location.origin].filter(Boolean);
+  for (const origin of origins) {
+    const result = await new Promise(resolve => {
+      const nonce = crypto.randomUUID();
+      const timer = setTimeout(() => { window.removeEventListener('message', onFrame); resolve({ error: { code: 'TIMEOUT', message: 'no READY' } }); }, 8000);
+      const onFrame = ev => {
+        if (!Array.isArray(ev.data)) return;
+        const [op, p] = ev.data;
+        debugEvents.push(`raw op=${op} origin=${ev.origin}`);
+        if (op === 2) { clearTimeout(timer); window.removeEventListener('message', onFrame); resolve({ error: { code: p?.code, message: p?.message } }); }
+        if (op === 1 && p?.cmd === 'DISPATCH' && p?.evt === 'READY') {
+          clearTimeout(timer); window.removeEventListener('message', onFrame); resolve({ ready: p.data });
+        }
+        if (op === 1 && p?.evt === 'ERROR' && p?.nonce === nonce) {
+          clearTimeout(timer); window.removeEventListener('message', onFrame); resolve({ error: p.data });
+        }
+      };
+      window.addEventListener('message', onFrame);
+      parent.postMessage([0, { v: 1, encoding: 'json', client_id: clientId, frame_id: qp.get('frame_id') }], origin);
+    });
+    if (result.ready) {
+      const frame = (cmd, args) => new Promise((resolve, reject) => {
+        const nonce = crypto.randomUUID();
+        const timer = setTimeout(() => reject(new Error(`RPC timeout: ${cmd}`)), 20000);
+        const onReply = ev => {
+          if (!Array.isArray(ev.data) || ev.data[0] !== 1 || ev.data[1]?.nonce !== nonce) return;
+          clearTimeout(timer); window.removeEventListener('message', onReply);
+          const p = ev.data[1];
+          if (p.evt === 'ERROR') reject(p.data); else resolve(p.data);
+        };
+        window.addEventListener('message', onReply);
+        parent.postMessage([1, { cmd, args, nonce }], origin);
+      });
+      return {
+        commands: {
+          authorize: ({ client_id, response_type, state, prompt, scope }) =>
+            frame('AUTHORIZE', { client_id, response_type, state, prompt, scope }),
+          authenticate: ({ access_token }) => frame('AUTHENTICATE', { access_token }),
+        },
+      };
+    }
+    if (result.error?.code && result.error.code !== 'TIMEOUT') throw result.error;
+  }
+  throw new Error('parent never spoke RPC');
+}
+
 async function initAuth() {
   const debugEvents = [];
   const qpFrame = new URLSearchParams(location.search).get('frame_id') || 'MISSING';
@@ -1055,18 +1106,29 @@ async function initAuth() {
     // Lightweight ping probe: proves whether the Discord client is answering RPC at all
     // and whether it rejects the handshake (GET_CHANNEL is a no-payload safe command).
     // The probe must fire with no await before it, else it races the 15s timeout.
+    // Diagnostic probe: HELLO means the parent is listening but rejected our SDK
+    // handshake. In that case fall back to talking the RPC protocol directly instead
+    // of giving up — /activity/sdk.js is a merged-file bundle and its sdk_version
+    // may be older than what this Discord client accepts.
     let handshakeState = 'sent';
     let discordSdk;
     try {
       $('auth-msg').textContent = tr().stepReady;
       const closePromise = new Promise((_, reject) => { rejectOnClose = reject; });
       discordSdk = new DiscordSDK(CLIENT_ID, { disableConsoleLogOverride: true });
-      discordSdk.sendCommand({ cmd: 'GET_CHANNEL', args: {} })
-        .then(() => { handshakeState = 'ok'; })
-        .catch(err => { handshakeState = `rpc-error ${err?.code ?? ''}: ${err?.message ?? err}`; });
-      await withTimeout(Promise.race([discordSdk.ready(), closePromise]), 15000, 'Discord handshake');
+      await withTimeout(Promise.race([discordSdk.ready(), closePromise]), 6000, 'Discord handshake');
     } catch (hsErr) {
-      throw new Error(`${hsErr.message} [probe=${handshakeState}]`);
+      if (debugEvents.some(e => e.startsWith('op=3'))) {
+        // ponytail: minimal hand-rolled RPC client (HELLO seen, READY never came).
+        // Remove once the official bundle's handshake is confirmed accepted.
+        try {
+          discordSdk = await rawRpc(CLIENT_ID, debugEvents);
+        } catch (rawErr) {
+          throw new Error(`${hsErr.message} [probe=${handshakeState}] [raw=${rawErr?.code ?? ''}: ${rawErr?.message ?? rawErr}]`);
+        }
+      } else {
+        throw new Error(`${hsErr.message} [probe=${handshakeState}]`);
+      }
     }
 
     $('auth-msg').textContent = tr().stepAuth;
