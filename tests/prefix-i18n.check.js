@@ -70,6 +70,7 @@ assert.ok(actHtml.includes('./sdk/index.mjs'), 'Activity must load bundled Disco
 assert.ok(!/[🎰🪙💣⚔️🍒🍋🍇⭐🌙💎👤💰🎉😔]/.test(actHtml), 'Activity must not contain Windows default emojis');
 assert.ok(/setInterval\(\(\)\s*=>\s*\{\s*void refreshBalance\(\);\s*\},\s*\d+\)/.test(actHtml), 'Activity must poll fresh balance');
 assert.ok(actHtml.includes("document.addEventListener('visibilitychange'") && actHtml.includes("window.addEventListener('focus'"), 'Activity must resync balance on focus/visibility');
+assert.ok(actHtml.includes('/asset/activity/Luneth%20Anime%20Nightscape%20Banner.png'), 'Activity must show the supplied banner');
 
 const run = async () => {
   // 5. Execute "lulanguage indonesia" end-to-end via prefixAdapter

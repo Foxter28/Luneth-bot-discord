@@ -32,6 +32,52 @@
       padding: 16px;
     }
     .shell { width: 100%; max-width: 760px; }
+    .top-banner {
+      position: relative;
+      width: 100%;
+      height: clamp(140px, 26vw, 210px);
+      border-radius: 18px;
+      overflow: hidden;
+      margin-bottom: 18px;
+      border: 1px solid rgba(253, 224, 71, 0.28);
+      background: linear-gradient(120deg, #12091f, #2e1065 55%, #0d0820);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 0 22px rgba(168, 85, 247, 0.2);
+    }
+    .top-banner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+    .top-banner::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, rgba(7, 5, 14, 0.88) 0%, rgba(7, 5, 14, 0.18) 42%, rgba(7, 5, 14, 0.08) 100%);
+      pointer-events: none;
+    }
+    .banner-copy {
+      position: absolute;
+      left: clamp(14px, 3vw, 28px);
+      bottom: clamp(12px, 3vw, 22px);
+      z-index: 1;
+    }
+    .banner-copy strong {
+      display: block;
+      font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+      font-size: clamp(18px, 4vw, 28px);
+      letter-spacing: 0.4px;
+      color: #fff;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.75);
+    }
+    .banner-copy span {
+      display: block;
+      margin-top: 4px;
+      font-size: clamp(11px, 2.4vw, 13px);
+      color: #e9d5ff;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8);
+    }
     header { text-align: center; margin-bottom: 20px; }
     .moon-logo {
       width: 56px;
@@ -263,6 +309,10 @@
 </head>
 <body>
   <main class="shell">
+    <div class="top-banner" id="top-banner">
+      <img id="banner-img" src="/asset/activity/Luneth%20Anime%20Nightscape%20Banner.png" alt="Banner malam Luneth Arcade" />
+      <div class="banner-copy"><strong id="banner-title">Luneth Arcade</strong><span id="banner-subtitle">Main game, kumpulkan Coin.</span></div>
+    </div>
     <header>
       <div class="moon-logo" id="logo-slot"></div>
       <h1>Luneth Arcade</h1>
@@ -371,6 +421,8 @@ const ICONS = {
 const TEXT = {
   id: {
     subtitle: 'Pilih game untuk mulai bermain.',
+    bannerSubtitle: 'Main game, kumpulkan Coin.',
+    bannerAlt: 'Banner malam Luneth Arcade',
     connecting: 'Menghubungkan ke Discord...',
     stepSdk: 'Memuat Discord SDK...',
     stepReady: 'Menghubungkan ke client Discord...',
@@ -399,6 +451,8 @@ const TEXT = {
   },
   en: {
     subtitle: 'Pick a game to start playing.',
+    bannerSubtitle: 'Play games, collect Coins.',
+    bannerAlt: 'Luneth Arcade nightscape banner',
     connecting: 'Connecting to Discord...',
     stepSdk: 'Loading Discord SDK...',
     stepReady: 'Connecting to Discord client...',
@@ -445,6 +499,8 @@ function applyIcons() {
 function applyLang() {
   const L = tr();
   $('subtitle-text').textContent = L.subtitle;
+  $('banner-subtitle').textContent = L.bannerSubtitle;
+  $('banner-img').alt = L.bannerAlt;
   $('card-title-slots').textContent = L.slotsTitle;
   $('card-desc-slots').textContent = L.slotsDesc;
   $('card-tag-slots').innerHTML = `<span class="inline-icon">${ICONS.play}</span> ${L.play}`;
