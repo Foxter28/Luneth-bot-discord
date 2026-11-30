@@ -308,24 +308,6 @@
     .ad-dot.active { background: var(--bright-purple); box-shadow: 2px 2px 0 var(--near-black); }
     @media (prefers-reduced-motion: reduce) { .ad-slide { transition: none; } }
 
-    /* Lobby quick links */
-    .quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
-    .quick-card {
-      display: flex; flex-direction: column; gap: 4px; text-align: left; cursor: pointer;
-      background: var(--deep-purple); border: 2px solid var(--white); color: var(--white);
-      padding: 9px 10px; box-shadow: 3px 3px 0 var(--purple); transition: transform .15s, box-shadow .15s;
-    }
-    .quick-card:hover { transform: translate(-2px,-2px); box-shadow: 5px 5px 0 var(--bright-purple); }
-    .quick-card b { font-family: var(--font-display); letter-spacing: .04em; font-size: .9rem; }
-    .quick-card span { font-family: var(--font-mono); font-size: .52rem; color: var(--muted); letter-spacing: .05em; }
-    .quick-grid.wide { grid-column: 1 / 13; }
-    .panel-mini { grid-column: 1 / 7; grid-row: 6 / 9; padding: 12px; }
-    .panel-mini.alt { grid-column: 7 / 13; }
-    .coming-soon {
-      margin-top: 8px; padding: 7px 9px; border: 1.5px dashed var(--purple);
-      font-family: var(--font-mono); font-size: .56rem; color: var(--muted); letter-spacing: .05em;
-    }
-
     /* Slot panel */
     .panel-slots {
       grid-column: 8 / 13; grid-row: 1 / 8;
@@ -515,10 +497,7 @@
       .sidebar { grid-column: 2; grid-row: 3; border-left: none; border-top: 2px solid var(--white); flex-direction: row; flex-wrap: wrap; }
       .sidebar .module { flex: 1 1 260px; }
       .panel-hero { grid-column: 1 / 13; grid-row: 2 / 6; }
-      .panel-ads { grid-column: 1 / 13; grid-row: 6 / 11; }
-      .panel-mini, .panel-mini.alt { grid-column: 1 / 7; grid-row: 11 / 14; }
-      .panel-mini.alt { grid-column: 7 / 13; }
-      .panel-slots { grid-column: 1 / 13; grid-row: 14 / 20; }
+      .panel-ads, .panel-slots { grid-column: 1 / 13; grid-row: 6 / 12; }
       .panel-quest { grid-column: 1 / 7; grid-row: 12 / 18; }
       .panel-wordle { grid-column: 7 / 13; grid-row: 12 / 15; }
       .panel-mine { grid-column: 7 / 13; grid-row: 15 / 18; }
@@ -538,13 +517,11 @@
       .xp-row, .rank-pill { display: none; }
       .coin-amount { font-size: .72rem; }
       .stage { padding: 10px; gap: 10px; grid-auto-rows: 38px; }
-      .panel-hero, .panel-ads, .panel-mini, .panel-mini.alt, .panel-slots, .panel-quest, .panel-wordle, .panel-mine, .panel-craft, .panel-vault {
+      .panel-hero, .panel-ads, .panel-slots, .panel-quest, .panel-wordle, .panel-mine, .panel-craft, .panel-vault {
         grid-column: 1 / 13;
       }
       .panel-hero { grid-row: auto; min-height: 220px; }
-      .panel-ads { grid-row: auto; min-height: 260px; }
-      .panel-mini, .panel-mini.alt { grid-row: auto; }
-      .panel-slots { grid-row: auto; }
+      .panel-ads, .panel-slots { grid-row: auto; }
       .panel-quest { grid-row: auto; min-height: 150px; }
       .panel-wordle, .panel-mine, .panel-craft, .panel-vault { grid-row: auto; }
       .hero-copy { max-width: 100%; }
@@ -653,7 +630,7 @@
         <p class="hero-desc" id="hero-desc">Explore activities, collect rewards, and build your own adventure.</p>
         <div class="hero-actions">
           <button class="btn-primary" onclick="showSection('games', this)" id="hero-cta-primary">PLAY SLOTS</button>
-          <button class="btn-secondary" onclick="scrollToPanel('panel-news')" id="hero-cta-secondary">VIEW COLLECTION</button>
+          <button class="btn-secondary" onclick="showSection('games')" id="hero-cta-secondary">VIEW COLLECTION</button>
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
@@ -691,7 +668,7 @@
         <div class="ad-slide active" id="ad-slide-1">
           <span class="ad-kicker" id="ad-kicker-1">SIARAN // 01</span>
           <div class="ad-title" id="ad-title-1">SLOT MINI</div>
-          <p class="ad-desc" id="ad-desc-1">Putar mesin 3×3 di Activity ini. Foto iklan menyusul.</p>
+          <p class="ad-desc" id="ad-desc-1">Putar mesin 3×3 di menu GAME. Coin menanti di Luneth Arcade.</p>
           <div class="ad-footer"><span class="ad-counter" id="ad-counter">01 / 03</span><div class="ad-dots"><button class="ad-dot active" data-ad="1" id="ad-dot-1" aria-label="Iklan 1"></button><button class="ad-dot" data-ad="2" id="ad-dot-2" aria-label="Iklan 2"></button><button class="ad-dot" data-ad="3" id="ad-dot-3" aria-label="Iklan 3"></button></div></div>
         </div>
         <div class="ad-slide" id="ad-slide-2">
@@ -702,26 +679,9 @@
         <div class="ad-slide" id="ad-slide-3">
           <span class="ad-kicker" id="ad-kicker-3">SIARAN // 03</span>
           <div class="ad-title" id="ad-title-3">LUWORDLE</div>
-          <p class="ad-desc" id="ad-desc-3">Sandi harian menunggu dipecahkan. Kasih foto iklanmu nanti.</p>
+          <p class="ad-desc" id="ad-desc-3">Sandi harian menunggu dipecahkan lewat perintah Discord.</p>
         </div>
       </div>
-    </article>
-
-    <div class="quick-grid wide" id="lobby-quick">
-      <button class="quick-card" onclick="showSection('games', this)" id="quick-slots"><b id="quick-slots-title">SLOT MINI</b><span id="quick-slots-sub">MAIN DI ACTIVITY</span></button>
-      <button class="quick-card" onclick="showSection('games', this)" id="quick-quest"><b id="quick-quest-title">MISI HARIAN</b><span id="quick-quest-sub">DI DISCORD</span></button>
-    </div>
-
-    <article class="panel panel-mini" id="panel-event" data-category="all lobby">
-      <span class="callout" id="event-callout">BAB 01 // EVENT</span>
-      <h2 class="panel-title" style="font-size:1rem" id="event-title">EVENT ARCADE</h2>
-      <div class="coming-soon" id="event-soon">COMING SOON — EVENT BARU AKAN DIUMUMKAN DI SINI.</div>
-    </article>
-
-    <article class="panel panel-mini alt" id="panel-news" data-category="all lobby">
-      <span class="callout" id="news-callout">BAB 02 // UPDATE</span>
-      <h2 class="panel-title" style="font-size:1rem" id="news-title">UPDATE TERBARU</h2>
-      <div class="coming-soon" id="news-soon">COMING SOON — CATATAN PEMBARUAN AKAN MUNCUL DI SINI.</div>
     </article>
 
     <article class="panel panel-slots interactive" id="panel-slots" data-category="all play">
@@ -932,13 +892,9 @@ const TEXT = {
     heroCtaSecondary: 'LIHAT KOLEKSI',
     adsCallout: 'SIARAN // LIVE', adsStamp: 'ON AIR', adsTitle: 'LUNETH NEWS', adsStatus: (n) => `${n} SIARAN`,
     adKicker: (n) => `SIARAN // ${String(n).padStart(2,'0')}`,
-    adTitle1: 'SLOT MINI', adDesc1: 'Putar mesin 3×3 di Activity ini. Foto iklan menyusul.',
+    adTitle1: 'SLOT MINI', adDesc1: 'Putar mesin 3×3 di menu GAME. Coin menanti di Luneth Arcade.',
     adTitle2: 'MISI HARIAN', adDesc2: 'Selesaikan target harian dan klaim hadiah lewat bot Discord.',
-    adTitle3: 'LUWORDLE', adDesc3: 'Sandi harian menunggu dipecahkan. Kasih foto iklanmu nanti.',
-    quickSlotsTitle: 'SLOT MINI', quickSlotsSub: 'MAIN DI ACTIVITY',
-    quickQuestTitle: 'MISI HARIAN', quickQuestSub: 'DI DISCORD',
-    eventCallout: 'BAB 01 // EVENT', eventTitle: 'EVENT ARCADE', eventSoon: 'COMING SOON — EVENT BARU AKAN DIUMUMKAN DI SINI.',
-    newsCallout: 'BAB 02 // UPDATE', newsTitle: 'UPDATE TERBARU', newsSoon: 'COMING SOON — CATATAN PEMBARUAN AKAN MUNCUL DI SINI.',
+    adTitle3: 'LUWORDLE', adDesc3: 'Sandi harian menunggu dipecahkan lewat perintah Discord.',
     slotsCallout: 'UNGGULAN // SLOT MINI',
     slotsStamp: 'MAIN SEKARANG',
     slotsTitle: 'SLOT MINI',
@@ -1012,13 +968,9 @@ const TEXT = {
     heroCtaSecondary: 'VIEW COLLECTION',
     adsCallout: 'BROADCAST // LIVE', adsStamp: 'ON AIR', adsTitle: 'LUNETH NEWS', adsStatus: (n) => `${n} BROADCASTS`,
     adKicker: (n) => `BROADCAST // ${String(n).padStart(2,'0')}`,
-    adTitle1: 'SLOT MINI', adDesc1: 'Spin the 3×3 machine right here in the Activity. Ad art coming soon.',
+    adTitle1: 'SLOT MINI', adDesc1: 'Spin the 3×3 machine in the GAMES menu. Coins await in Luneth Arcade.',
     adTitle2: 'DAILY QUEST', adDesc2: 'Finish today’s objective and claim your reward through the Discord bot.',
-    adTitle3: 'LUWORDLE', adDesc3: 'The daily cipher is waiting. Drop your ad art in when ready.',
-    quickSlotsTitle: 'SLOT MINI', quickSlotsSub: 'PLAY IN ACTIVITY',
-    quickQuestTitle: 'DAILY QUEST', quickQuestSub: 'IN DISCORD',
-    eventCallout: 'ACT 01 // EVENT', eventTitle: 'EVENT ARCADE', eventSoon: 'COMING SOON — NEW EVENTS WILL BE ANNOUNCED HERE.',
-    newsCallout: 'ACT 02 // UPDATE', newsTitle: 'LATEST UPDATE', newsSoon: 'COMING SOON — PATCH NOTES WILL APPEAR HERE.',
+    adTitle3: 'LUWORDLE', adDesc3: 'The daily cipher is waiting to be solved with Discord commands.',
     slotsCallout: 'FEATURED // SLOT MINI',
     slotsStamp: 'PLAY NOW',
     slotsTitle: 'SLOT MINI',
@@ -1114,16 +1066,6 @@ function applyLang() {
     $(`ad-title-${i}`).textContent = L[`adTitle${i}`];
     $(`ad-desc-${i}`).textContent = L[`adDesc${i}`];
   }
-  $('quick-slots-title').textContent = L.quickSlotsTitle;
-  $('quick-slots-sub').textContent = L.quickSlotsSub;
-  $('quick-quest-title').textContent = L.quickQuestTitle;
-  $('quick-quest-sub').textContent = L.quickQuestSub;
-  $('event-callout').textContent = L.eventCallout;
-  $('event-title').textContent = L.eventTitle;
-  $('event-soon').textContent = L.eventSoon;
-  $('news-callout').textContent = L.newsCallout;
-  $('news-title').textContent = L.newsTitle;
-  $('news-soon').textContent = L.newsSoon;
   $('slots-callout').textContent = L.slotsCallout;
   $('slots-stamp').textContent = L.slotsStamp;
   $('slots-title').textContent = L.slotsTitle;
@@ -1484,7 +1426,7 @@ function showResult(text, cls) {
 // Section = the 3 top-level screens (Lobby / Games / Ranks). It picks which
 // panels are visible; the mode tabs inside Games narrow it further.
 const SECTIONS = {
-  lobby: ['panel-hero', 'panel-ads', 'lobby-quick', 'panel-event', 'panel-news'],
+  lobby: ['panel-hero', 'panel-ads'],
   games: ['panel-slots', 'panel-quest', 'panel-wordle', 'panel-mine', 'panel-craft', 'panel-vault'],
   ranks: null, // null = let mode tabs control the stage (nothing hidden)
 };
@@ -1499,7 +1441,7 @@ function showSection(name, _btn) {
     return;
   }
   const keep = SECTIONS[name] || [];
-  document.querySelectorAll('.stage .panel, .stage .quick-grid').forEach(p => {
+  document.querySelectorAll('.stage .panel').forEach(p => {
     p.style.display = !keep.length || keep.includes(p.id) ? '' : 'none';
   });
   setHeading(name);
@@ -1517,7 +1459,7 @@ function filterPanels(cat, btn) {
     document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
     btn.classList.add('active');
   }
-  document.querySelectorAll('.stage .panel, .stage .quick-grid').forEach(p => {
+  document.querySelectorAll('.stage .panel').forEach(p => {
     const cats = (p.dataset.category || 'all').split(' ');
     p.style.display = cat === 'all' || cats.includes(cat) ? '' : 'none';
   });
