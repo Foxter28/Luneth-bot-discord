@@ -3,10 +3,9 @@ const path = require('path');
 const { Client, GatewayIntentBits, Collection, Events, PermissionFlagsBits, ActivityType } = require('discord.js');
 require('dotenv').config();
 const config = require('./config');
-const { getActivePrefixes, getOrCreateUser, getSetting, deleteUser, getAllUserIds } = require('./database');
+const { getActivePrefixes, userExists, getSetting, deleteUser, getAllUserIds } = require('./database');
 const { buildFakeInteraction, hasRequiredPermission } = require('./prefixAdapter');
 const { buildEmbed: buildHelpEmbed, buildSelectRow: buildHelpSelectRow } = require('./commands/help');
-const { buildWelcomeEmbed, buildWelcomeSelect } = require('./onboarding');
 const { ensureUserLang, tSync: T, fmtNum } = require('./i18n');
 
 const client = new Client({
@@ -427,18 +426,13 @@ client.on(Events.InteractionCreate, async (interaction) => {
   }
 
   // On a brand-new player's first slash command, greet them with a tutorial.
-  // (/start already shows the guide itself, so it's exempt.)
+  // (/start already shows the guide itself, so it's exempt.) New players are
+  // also forced through /start so the language picker + role grant run first.
   try {
     const mightBeNew = interaction.commandName !== 'start';
     if (mightBeNew) {
-      const { isNew } = await getOrCreateUser(interaction.user.id);
-      if (isNew) {
-        const [activePrefix] = await getActivePrefixes(interaction.guild?.id, config.prefix, config.prefixAliases);
-        await command.execute(interaction);
-        await interaction
-          .followUp({ embeds: [buildWelcomeEmbed(activePrefix, interaction.user.id)], components: [buildWelcomeSelect(interaction.user.id)], flags: 64 })
-          .catch((e) => console.warn('⚠️ Welcome follow-up failed:', e.message));
-        return;
+      if (!(await userExists(interaction.user.id))) {
+        return interaction.reply({ content: T(interaction.user.id, 'welcome.mustStart'), flags: 64 }).catch(() => { });
       }
     }
   } catch (e) {
@@ -520,6 +514,11 @@ client.on(Events.MessageCreate, async (message) => {
 
   const { matchedPrefix, commandName, restArgs, gamblingInfo, command } = matched;
 
+  // New players must finish /start (language pick + role) before anything else.
+  if (commandName !== 'start' && !(await userExists(message.author.id))) {
+    return message.reply(T(message.author.id, 'welcome.mustStart')).catch(() => { });
+  }
+
   if (gamblingInfo) {
     const fakeInteraction = buildFakeInteraction(message, command);
     await command.execute(fakeInteraction);
@@ -562,18 +561,6 @@ client.on(Events.MessageCreate, async (message) => {
     await message.reply(T(message.author.id, 'common.commandError')).catch(() => { });
   }
 
-  // On a brand-new player's first prefix command, greet them with a tutorial.
-  try {
-    const { isNew } = await getOrCreateUser(message.author.id);
-    if (isNew) {
-      const [activePrefix] = await getActivePrefixes(message.guild?.id, config.prefix, config.prefixAliases);
-      await message
-        .reply({ embeds: [buildWelcomeEmbed(activePrefix, message.author.id)], components: [buildWelcomeSelect(message.author.id)] })
-        .catch((e) => console.warn('⚠️ Welcome message failed:', e.message));
-    }
-  } catch (e) {
-    // Ignore onboarding failures — the command already ran.
-  }
 });
 
 // Start the status page web server first (Render requires an open HTTP port),

@@ -5,6 +5,8 @@
   "lang.set": "✅ Bahasa diatur ke **{lang}**!",
   "lang.current": "Bahasamu sekarang: **{lang}**. Ganti dengan `/language set` atau `lulanguage english`.",
   "lang.invalid": "❌ Bahasa tidak dikenal. Tersedia: {list}",
+  "lang.roleGranted": "🌱 Role pemula sudah diberikan. Selamat datang di Luneth!",
+  "lang.roleFailed": "⚠️ Bahasa tersimpan, tapi role pemula gagal diberikan. Hubungi admin server.",
 
   "common.maintenance": "<:warning:1546422653420830842> **Luneth sedang dalam masa maintenance.**\nSilakan coba lagi sebentar setelah maintenance selesai.",
   "common.cooldown": "⏳ Jangan spam! Tunggu **{seconds} detik** sebelum memakai fitur ini lagi.",
@@ -27,6 +29,8 @@
   "welcome.step7": "**7.** {emote} **Misi Harian**\n> Selesaikan misi harian dengan `/quest` untuk hadiah ekstra",
   "welcome.footer": "Tip: Bisa pakai slash /command atau prefix '{prefix}'",
   "welcome.selectPlaceholder": "📂 Jelajahi command berdasarkan kategori…",
+  "welcome.mustStart": "🌙 Kamu belum terdaftar. Ketik `/start` atau `lustart` dulu untuk memilih bahasa dan membuka panduan pemula.",
+  "welcome.alreadyRegistered": "✅ Kamu sudah terdaftar di Luneth. Ini buku panduanmu.",
 
   "wordle.title": "LUNETHLE — TEBAK KATA HARIAN",
   "wordle.subtitle": "Temukan kata tersembunyi hari ini!",

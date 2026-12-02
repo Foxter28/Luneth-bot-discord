@@ -133,6 +133,41 @@ const run = async () => {
   await setUserLang('langTester', 'en');
   assert.strictEqual(tSync('langTester', 'coin.balance', { symbol: '🪙', user: 'a', balance: '100', coin: 'Coin' }), '🪙 **a** has **100 Coin**');
 
+  // 8. /start onboarding: first-timers get the language picker + role, returning players get the guide only
+  const startCmd = require('../src/commands/start');
+  const dbModule = require('../src/database');
+
+  const newStartReplies = [];
+  const newStartInteraction = {
+    user: { id: 'brandNewUser' },
+    guild: { id: 'g1' },
+    member: null,
+    reply: async (p) => { newStartReplies.push(p); return {}; },
+    followUp: async () => ({}),
+    options: { getString: () => null },
+  };
+  await startCmd.execute(newStartInteraction);
+  assert.ok(newStartReplies[0].embeds.length === 1, 'First /start must show only the language picker');
+  assert.strictEqual(newStartReplies[0].components.length, 1, 'First /start must show only the language buttons');
+  assert.strictEqual(await dbModule.userExists('brandNewUser'), false, '/start must not register before the language is picked');
+
+  await dbModule.getOrCreateUser('returningUser');
+  const returningReplies = [];
+  await startCmd.execute({
+    user: { id: 'returningUser' },
+    guild: { id: 'g1' },
+    member: null,
+    reply: async (p) => { returningReplies.push(p); return {}; },
+    followUp: async () => ({}),
+    options: { getString: () => null },
+  });
+  assert.strictEqual(returningReplies[0].components.length, 1, 'Returning /start must show only the guide select');
+  assert.strictEqual(returningReplies[0].components[0].components[0].data.custom_id, 'help_category_select', 'Returning /start must show the guide');
+  assert.ok(returningReplies[0].content.includes('sudah terdaftar') || returningReplies[0].content.includes('already registered'), 'Returning /start must say the user is already registered');
+
+  // 9. Onboarding role id is configured for the language button handler
+  assert.strictEqual(require('../src/config').specialRoles.newbieRoleId, '1549311883251556352');
+
   for (const s of ['', '-wal', '-shm']) { try { fs.unlinkSync(dbPath + s); } catch {} }
   console.log(`✅ prefix & i18n check passed (${cmdFiles.length} commands, ${Object.keys(en).length} keys)`);
 };

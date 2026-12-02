@@ -55,6 +55,9 @@ module.exports = {
     // ⚜️ Luneth Patron role (automatically granted to Leaderboard #1 richest user)
     lunethPatronRoleId: "1546025783682666539",
 
+    // 🌱 New-player role, granted after the onboarding language pick
+    newbieRoleId: "1549311883251556352",
+
     // Custom Role creation settings
     customRolePrice: 250000,
     staffNotificationChannelId: "1546040608173465680",

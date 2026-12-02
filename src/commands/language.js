@@ -1,5 +1,8 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { t, setUserLang, normalizeLang, LANG_LABELS } = require('../i18n');
+const { getOrCreateUser, getActivePrefixes } = require('../database');
+const { buildWelcomeEmbed, buildWelcomeSelect } = require('../onboarding');
+const config = require('../config');
 
 const LANG_BUTTON_ID = 'lang_select:';
 
@@ -73,6 +76,35 @@ module.exports = {
     }
     const normalized = normalizeLang(lang) || 'en';
     await setUserLang(userId, normalized);
-    return interaction.reply({ content: await t(userId, 'lang.set', { lang: LANG_LABELS[normalized] }), flags: 64 });
+
+    // First-time onboarding: create the account and grant the newbie role.
+    const { isNew } = await getOrCreateUser(userId);
+    let roleNote = '';
+    const roleId = config.specialRoles?.newbieRoleId;
+    if (isNew && roleId && interaction.guild) {
+      try {
+        const member = interaction.member ?? (await interaction.guild.members.fetch(userId));
+        if (member && !member.roles.cache.has(roleId)) {
+          await member.roles.add(roleId, 'Luneth onboarding completed');
+        }
+        roleNote = `\n${await t(userId, 'lang.roleGranted')}`;
+      } catch (err) {
+        console.warn('⚠️ Failed to grant newbie role:', err.message);
+        roleNote = `\n${await t(userId, 'lang.roleFailed')}`;
+      }
+    }
+
+    await interaction.reply({
+      content: `${await t(userId, 'lang.set', { lang: LANG_LABELS[normalized] })}${roleNote}`,
+      flags: 64,
+    });
+
+    // Send the beginner guide right after the language is chosen.
+    const [activePrefix] = await getActivePrefixes(interaction.guild?.id, config.prefix, config.prefixAliases);
+    await interaction
+      .followUp({ embeds: [buildWelcomeEmbed(activePrefix, userId)], components: [buildWelcomeSelect(userId)] })
+      .catch((e) => console.warn('⚠️ Welcome follow-up failed:', e.message));
+
+    return true;
   },
 };

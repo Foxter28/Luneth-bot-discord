@@ -5,6 +5,8 @@
   "lang.set": "✅ Language set to **{lang}**!",
   "lang.current": "Your language: **{lang}**. Change it with `/language set` or `lulanguage indonesia`.",
   "lang.invalid": "❌ Unknown language. Available: {list}",
+  "lang.roleGranted": "🌱 Beginner role granted. Welcome to Luneth!",
+  "lang.roleFailed": "⚠️ Language saved, but the beginner role could not be granted. Please ask a server admin.",
 
   "common.maintenance": "<:warning:1546422653420830842> **Luneth is currently under maintenance.**\nPlease check back shortly once maintenance is complete.",
   "common.cooldown": "⏳ Please don't spam! Wait **{seconds} seconds** before using this feature again.",
@@ -27,6 +29,8 @@
   "welcome.step7": "**7.** {emote} **Daily Quest**\n> Complete daily missions with `/quest` for extra rewards",
   "welcome.footer": "Tip: You can use slash /commands or prefix '{prefix}'",
   "welcome.selectPlaceholder": "📂 Browse commands by category…",
+  "welcome.mustStart": "🌙 You're not registered yet. Run `/start` or `lustart` first to pick a language and open the beginner guide.",
+  "welcome.alreadyRegistered": "✅ You're already registered in Luneth. Here's your guide.",
 
   "wordle.title": "LUNETHLE — DAILY WORD PUZZLE",
   "wordle.subtitle": "Discover today's hidden word!",
