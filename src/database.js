@@ -222,7 +222,8 @@ async function ensureSchema() {
       note TEXT,
       expiresAt INTEGER,
       createdBy TEXT NOT NULL,
-      createdAt INTEGER NOT NULL
+      createdAt INTEGER NOT NULL,
+      cancelled INTEGER NOT NULL DEFAULT 0
     );
 
     -- PK (rewardId, userId) makes a double claim impossible at the DB level.
@@ -240,6 +241,12 @@ async function ensureSchema() {
   // Guarded column migrations (only act when a column is missing). Harmless on
   // a freshly created table; needed if a pre-existing file database is opened.
   const userCols = (await dbAll("SELECT name FROM pragma_table_info('users')")).map((r) => r.name);
+
+  // Rewards table gained `cancelled` after its first release; add it for old DBs.
+  const rewardCols = (await dbAll("SELECT name FROM pragma_table_info('rewards')")).map((r) => r.name);
+  if (!rewardCols.includes('cancelled')) {
+    await dbExec('ALTER TABLE rewards ADD COLUMN cancelled INTEGER NOT NULL DEFAULT 0;');
+  }
 
   const addIfMissing = (col, ddl) => {
     if (!userCols.includes(col)) {
@@ -842,6 +849,15 @@ async function getReward(id) {
   return id ? dbGet('SELECT * FROM rewards WHERE id = ?', id) : null;
 }
 
+// Active (non-cancelled) rewards, newest first — used by /reward cancel picker.
+async function listActiveRewards() {
+  return dbAll('SELECT * FROM rewards WHERE cancelled = 0 ORDER BY id DESC LIMIT 25');
+}
+
+async function cancelReward(id) {
+  await dbRun('UPDATE rewards SET cancelled = 1 WHERE id = ?', id);
+}
+
 async function setRewardMessage(id, messageId) {
   await dbRun('UPDATE rewards SET messageId = ? WHERE id = ?', messageId, id);
 }
@@ -1074,6 +1090,8 @@ module.exports = {
   // rewards
   createReward: (...args) => dbQueue(() => createReward(...args)),
   getReward: (id) => dbQueue(() => getReward(id)),
+  listActiveRewards: () => dbQueue(() => listActiveRewards()),
+  cancelReward: (id) => dbQueue(() => cancelReward(id)),
   setRewardMessage: (id, messageId) => dbQueue(() => setRewardMessage(id, messageId)),
   claimReward: (rewardId, userId) => dbQueue(() => claimReward(rewardId, userId)),
   // lunethle

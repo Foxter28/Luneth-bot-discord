@@ -77,7 +77,7 @@ function getCommandInfo(userId = null) {
     { name: 'trade', category: 'shop', emoji: '🔄', usage: 'trade create | list | cancel | offer', desc: T(userId, 'help.market') },
     { name: 'streakleaderboard', category: 'economy', emoji: '🏆', usage: 'streakleaderboard', desc: T(userId, 'help.streakLb'), note: 'Alias prefix: luslb' },
     { name: 'restore', category: 'economy', emoji: '💸', usage: 'restore streak', desc: T(userId, 'help.restore', { cost: restoreCost, coin: config.currencyName }), note: 'Alias prefix: lurestore streak · lurecoverystreak · lu restore streak' },
-    { name: 'reward', category: 'admin', emoji: '🎁', usage: 'reward create amount:<koin> [duration:<jam>] [message:<ucapan>]', desc: T(userId, 'help.reward'), note: 'Admin only · prefix: lureward create 5000 24 <ucapan>' },
+    { name: 'reward', category: 'admin', emoji: '🎁', usage: 'reward create amount:<koin> [duration:<angka>] [unit:minutes|hours] [message:<ucapan>] | reward cancel', desc: T(userId, 'help.reward'), note: 'Admin only · duration = menit/jam sesuai unit · prefix: lureward create 5000 30 minutes <ucapan>' },
     { name: 'streak', category: 'economy', emoji: '🔥', usage: 'streak setchannel | channel', desc: T(userId, 'help.streak'), note: 'Alias prefix: lustreak / lu streak' },
   ];
 }
