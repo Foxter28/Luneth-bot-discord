@@ -15,7 +15,7 @@
  *   (the date math is stateless), so there is nothing periodic to lose on restart.
  */
 const path = require('path');
-const { EmbedBuilder } = require('discord.js');
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const STREAK_IMAGE = path.join(__dirname, '..', 'public', 'asset', 'streak.png');
 const { tSync: T } = require('./i18n');
 
@@ -121,6 +121,20 @@ async function sendStreakMessage(client, guildId, userId, streak) {
   }
 }
 
+// One-off "restore streak" button attached to expiry/frozen-pending notices.
+// Clicking it routes to restore.js handleComponent via the InteractionCreate router.
+function buildRestoreRow(userId) {
+  const config = require('./config');
+  const { fmtNum } = require('./i18n');
+  const cost = config.streak?.restoreCost || 5000;
+  return new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId('streak_restore_btn')
+      .setLabel(T(userId, 'restore.btnLabel', { cost: fmtNum(userId, cost), coin: config.currencyName }))
+      .setStyle(ButtonStyle.Success)
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Core: called on every chat message
 // ---------------------------------------------------------------------------
@@ -157,13 +171,10 @@ async function heartbeatIfActive(userId, guildId) {
   }
 
   if (row.frozen) {
-    // If user chats while already frozen on a new day (didn't restore it), restart at 1
-    const diffFromFreeze = dayDiffWIB(row.last_chat_date, Date.now());
-    if (diffFromFreeze > 1) {
-      const fresh = await upsertStreak(userId, guildId || row.guildId, 1, today);
-      return { counted: true, streak: 1, shouldNotify: true, row: fresh };
-    }
-    return { counted: false, streak: 0, shouldNotify: false, row: null };
+    // Frozen = streak hangus tapi masih bisa ditebus dengan /restore streak.
+    // Chat biasa TIDAK menghanguskan nilainya — recovery tetap mungkin sampai
+    // record dihapus oleh cleanup. Beri tahu user di streak channel (1x/hari).
+    return { counted: false, streak: row.current_streak, shouldNotify: false, frozenPending: true, row };
   }
 
   const diff = dayDiffWIB(row.last_chat_date, Date.now());
@@ -253,6 +264,7 @@ module.exports = {
   heartbeatIfActive,
   sendStreakMessage,
   sendReminder,
+  buildRestoreRow,
   syncMilestoneRoles,
   stripAllMilestoneRoles,
   getReminderChannel,

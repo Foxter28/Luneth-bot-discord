@@ -76,7 +76,7 @@ function getCommandInfo(userId = null) {
     { name: 'sell', category: 'shop', emoji: '💰', usage: 'sell item:<id> [quantity] | sell category:all', desc: T(userId, 'help.sell') },
     { name: 'trade', category: 'shop', emoji: '🔄', usage: 'trade create | list | cancel | offer', desc: T(userId, 'help.market') },
     { name: 'streakleaderboard', category: 'economy', emoji: '🏆', usage: 'streakleaderboard', desc: T(userId, 'help.streakLb'), note: 'Alias prefix: luslb' },
-    { name: 'restore', category: 'economy', emoji: '💸', usage: 'restore streak', desc: T(userId, 'help.restore', { cost: restoreCost, coin: config.currencyName }), note: 'Alias prefix: lurestore streak / lu restore streak' },
+    { name: 'restore', category: 'economy', emoji: '💸', usage: 'restore streak', desc: T(userId, 'help.restore', { cost: restoreCost, coin: config.currencyName }), note: 'Alias prefix: lurestore streak · lurecoverystreak · lu restore streak' },
     { name: 'streak', category: 'economy', emoji: '🔥', usage: 'streak setchannel | channel', desc: T(userId, 'help.streak'), note: 'Alias prefix: lustreak / lu streak' },
   ];
 }

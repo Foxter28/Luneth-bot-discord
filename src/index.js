@@ -365,7 +365,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       return interaction.reply({ content: T(interaction.user.id, 'common.clickTooFast'), flags: 64 }).catch(() => { });
     }
 
-    for (const name of ['equip', 'sell', 'trade', 'shop', 'giveaway', 'buy', 'bomber', 'customrole', 'panel', 'wordle', 'language', 'promote']) {
+    for (const name of ['equip', 'sell', 'trade', 'shop', 'giveaway', 'buy', 'bomber', 'customrole', 'panel', 'wordle', 'language', 'promote', 'restore']) {
       const cmd = client.commands.get(name);
       if (!cmd?.handleComponent) continue;
       try {
@@ -475,7 +475,8 @@ client.on(Events.MessageCreate, async (message) => {
 
   // Streak: real-time WIB heartbeat on every chat (any channel). Sends the
   // "streak day" message to the streak channel at most once per user per day.
-  const { heartbeatIfActive, sendStreakMessage, syncMilestoneRoles, stripAllMilestoneRoles, getReminderChannel } = require('./streakService');
+  const { heartbeatIfActive, sendStreakMessage, syncMilestoneRoles, stripAllMilestoneRoles, getReminderChannel, wibDateStr, buildRestoreRow } = require('./streakService');
+  const { getStreakSetting, setStreakSetting } = require('./database');
   const streakRes = await heartbeatIfActive(message.author.id, message.guild?.id).catch((e) => {
     console.error('[STREAK] heartbeatIfActive threw:', e?.message || e);
     return null;
@@ -484,18 +485,46 @@ client.on(Events.MessageCreate, async (message) => {
     try {
       const channel = await getReminderChannel(client, streakRes.row.guildId);
       if (channel) {
-        await channel.send(
-          T(message.author.id, 'streak.expired', {
+        const cost = config.streak?.restoreCost || 5000;
+        await channel.send({
+          content: T(message.author.id, 'streak.expired', {
             user: message.author.id,
             days: streakRes.streak,
-            cost: fmtNum(message.author.id, config.streak.restoreCost),
+            cost: fmtNum(message.author.id, cost),
             coin: config.currencyName,
-          })
-        );
+          }),
+          components: [buildRestoreRow(message.author.id)],
+        });
       }
       if (message.member) await stripAllMilestoneRoles(message.member, config);
     } catch (err) {
       console.error('[STREAK] streak expiry notice failed:', err.message);
+    }
+  } else if (streakRes && streakRes.frozenPending) {
+    // User frozen masih chat — ingatkan bahwa streak-nya hangus tapi bisa ditebus.
+    // Streak channel 1x/hari biar nggak spam tiap pesan.
+    try {
+      const now = wibDateStr();
+      const key = `frozen_notice:${message.author.id}`;
+      const last = await getStreakSetting(key);
+      if (last !== now) {
+        await setStreakSetting(key, now);
+        const channel = await getReminderChannel(client, streakRes.row.guildId);
+        if (channel) {
+          const cost = config.streak?.restoreCost || 5000;
+          await channel.send({
+            content: T(message.author.id, 'streak.frozenPending', {
+              user: message.author.id,
+              days: streakRes.streak,
+              cost: fmtNum(message.author.id, cost),
+              coin: config.currencyName,
+            }),
+            components: [buildRestoreRow(message.author.id)],
+          });
+        }
+      }
+    } catch (err) {
+      console.error('[STREAK] frozen notice failed:', err.message);
     }
   } else if (streakRes && streakRes.counted && streakRes.shouldNotify) {
     try {

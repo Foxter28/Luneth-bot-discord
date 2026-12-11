@@ -783,12 +783,13 @@ async function deleteStreakUser(userId) {
 
 // Clean up inactive streak records (default >= 3 days without chat)
 // Keeps database lean and handles automatic cleanup.
+// Frozen rows are kept: they can still be restored with /restore streak.
 async function cleanupInactiveStreaks(maxInactiveDays = 3) {
   const cutoffDate = new Date(Date.now() + 7 * 60 * 60 * 1000 - maxInactiveDays * 24 * 60 * 60 * 1000)
     .toISOString()
     .slice(0, 10);
   const result = await dbRun(
-    'DELETE FROM streak_registered WHERE last_chat_date IS NOT NULL AND last_chat_date <= ?',
+    'DELETE FROM streak_registered WHERE frozen = 0 AND last_chat_date IS NOT NULL AND last_chat_date <= ?',
     cutoffDate
   );
   return result?.changes || 0;
