@@ -1,0 +1,35 @@
+// One-off sanity check for the claim reward flow (no framework).
+// ponytail: throwaway assert script; promote to a real test file if rewards grow.
+process.env.STREAK_DB_PATH = ':memory:';
+const assert = require('assert');
+const db = require('../src/database');
+
+(async () => {
+  await new Promise((r) => setTimeout(r, 300)); // dbQueue chains on initReady
+
+  const r = await db.createReward('guild-1', 'chan-1', 5000, 'Selamat!', Date.now() + 3600e3, 'admin-1');
+  assert(r && r.id > 0 && r.amount === 5000, 'reward created', r);
+  assert.strictEqual((await db.getReward(r.id)).note, 'Selamat!');
+
+  // First claim succeeds, second is rejected (PK enforces it).
+  assert.strictEqual(await db.claimReward(r.id, 'user-1'), true, 'first claim');
+  assert.strictEqual(await db.claimReward(r.id, 'user-1'), false, 'double claim blocked');
+  assert.strictEqual(await db.claimReward(r.id, 'user-2'), true, 'other user can claim');
+
+  // A claimant who never /start-ed is auto-registered on first getOrCreateUser
+  // (isNew=true is what grants the newbie role); a second call is not new.
+  const first = await db.getOrCreateUser('user-1');
+  assert.strictEqual(first.isNew, true, 'new claimant is marked new for role grant');
+  assert.strictEqual((await db.getOrCreateUser('user-1')).isNew, false, 'not new on second call');
+  const before = (await db.getUser('user-1')).balance;
+  await db.updateBalance('user-1', r.amount);
+  assert.strictEqual((await db.getUser('user-1')).balance, before + r.amount, 'balance credited');
+
+  // Route guard: handleComponent ignores unrelated buttons.
+  const rewardCmd = require('../src/commands/reward');
+  assert.strictEqual(await rewardCmd.handleComponent({ isButton: () => false, customId: 'x' }), false);
+  assert.strictEqual(await rewardCmd.handleComponent({ isButton: () => true, customId: 'other' }), false);
+
+  console.log('All reward checks passed ✅');
+  process.exit(0);
+})().catch((e) => { console.error('FAILED:', e); process.exit(1); });

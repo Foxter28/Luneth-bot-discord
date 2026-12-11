@@ -210,6 +210,28 @@ async function ensureSchema() {
       userId TEXT PRIMARY KEY,
       lang TEXT NOT NULL DEFAULT 'en'
     );
+
+    -- ── Claim rewards ─────────────────────────────────────────────────────
+    -- One row per reward announcement posted by an admin. expiresAt NULL = never.
+    CREATE TABLE IF NOT EXISTS rewards (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      guildId TEXT NOT NULL,
+      channelId TEXT NOT NULL,
+      messageId TEXT,
+      amount INTEGER NOT NULL,
+      note TEXT,
+      expiresAt INTEGER,
+      createdBy TEXT NOT NULL,
+      createdAt INTEGER NOT NULL
+    );
+
+    -- PK (rewardId, userId) makes a double claim impossible at the DB level.
+    CREATE TABLE IF NOT EXISTS reward_claims (
+      rewardId INTEGER NOT NULL,
+      userId TEXT NOT NULL,
+      claimedAt INTEGER NOT NULL,
+      PRIMARY KEY (rewardId, userId)
+    );
   `);
 
   await dbExec('CREATE INDEX IF NOT EXISTS idx_wordle_stats_streak ON wordle_stats (current_streak DESC, best_streak DESC, wins DESC);');
@@ -806,6 +828,35 @@ async function setStreakForUser(userId, streak, guildId) {
 }
 
 // ---------------------------------------------------------------------------
+// Claim rewards
+// ---------------------------------------------------------------------------
+async function createReward(guildId, channelId, amount, note, expiresAt, createdBy) {
+  const res = await dbRun(
+    'INSERT INTO rewards (guildId, channelId, amount, note, expiresAt, createdBy, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    guildId, channelId, amount, note, expiresAt, createdBy, Date.now()
+  );
+  return getReward(Number(res?.lastInsertRowid));
+}
+
+async function getReward(id) {
+  return id ? dbGet('SELECT * FROM rewards WHERE id = ?', id) : null;
+}
+
+async function setRewardMessage(id, messageId) {
+  await dbRun('UPDATE rewards SET messageId = ? WHERE id = ?', messageId, id);
+}
+
+// Returns true only for the user's first claim — the PK on reward_claims makes
+// a double claim impossible even under concurrent button clicks.
+async function claimReward(rewardId, userId) {
+  const res = await dbRun(
+    'INSERT OR IGNORE INTO reward_claims (rewardId, userId, claimedAt) VALUES (?, ?, ?)',
+    rewardId, userId, Date.now()
+  );
+  return (res?.changes || 0) > 0;
+}
+
+// ---------------------------------------------------------------------------
 // Lunethle (daily word puzzle)
 // ---------------------------------------------------------------------------
 // The answer for a date is picked ONCE and persisted; every later call returns
@@ -1020,6 +1071,11 @@ module.exports = {
   deleteStreakUser: (userId) => dbQueue(() => deleteStreakUser(userId)),
   cleanupInactiveStreaks: (maxInactiveDays) => dbQueue(() => cleanupInactiveStreaks(maxInactiveDays)),
   setStreakForUser: (userId, streak, guildId) => dbQueue(() => setStreakForUser(userId, streak, guildId)),
+  // rewards
+  createReward: (...args) => dbQueue(() => createReward(...args)),
+  getReward: (id) => dbQueue(() => getReward(id)),
+  setRewardMessage: (id, messageId) => dbQueue(() => setRewardMessage(id, messageId)),
+  claimReward: (rewardId, userId) => dbQueue(() => claimReward(rewardId, userId)),
   // lunethle
   getOrCreatePuzzle: (date, pickWord) => dbQueue(() => getOrCreatePuzzle(date, pickWord)),
   getWordleGame: (userId, date) => dbQueue(() => getWordleGame(userId, date)),

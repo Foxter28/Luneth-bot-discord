@@ -365,7 +365,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       return interaction.reply({ content: T(interaction.user.id, 'common.clickTooFast'), flags: 64 }).catch(() => { });
     }
 
-    for (const name of ['equip', 'sell', 'trade', 'shop', 'giveaway', 'buy', 'bomber', 'customrole', 'panel', 'wordle', 'language', 'promote', 'restore']) {
+    for (const name of ['equip', 'sell', 'trade', 'shop', 'giveaway', 'buy', 'bomber', 'customrole', 'panel', 'wordle', 'language', 'promote', 'restore', 'reward']) {
       const cmd = client.commands.get(name);
       if (!cmd?.handleComponent) continue;
       try {
