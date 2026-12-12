@@ -603,6 +603,19 @@ startHttpServer()
       console.error('❌ DISCORD_TOKEN is missing! Bot cannot connect.');
       return;
     }
+    // Watchdog: if the gateway never becomes ready, say so loudly instead of
+    // leaving "The application did not respond" with no clue in the logs.
+    const readyWatchdog = setTimeout(() => {
+      if (client.isReady()) return;
+      console.error(
+        '❌ Bot NOT connected to Discord after 60s. Check: (1) Server Members + ' +
+        'Message Content intents enabled in the Developer Portal, (2) token valid/not reset, ' +
+        '(3) outbound WebSocket allowed by the host.'
+      );
+      console.error(`   ws status: ${client.ws.status} · ping: ${client.ws.ping}`);
+    }, 60_000);
+    readyWatchdog.unref();
+    client.once(Events.ClientReady, () => clearTimeout(readyWatchdog));
     return client.login(token);
   })
   .catch((err) => {
