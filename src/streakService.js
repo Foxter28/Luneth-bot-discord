@@ -132,6 +132,7 @@ function buildRestoreRow(userId) {
       .setCustomId('streak_restore_btn')
       .setLabel(T(userId, 'restore.btnLabel', { cost: fmtNum(userId, cost), coin: config.currencyName }))
       .setStyle(ButtonStyle.Success)
+      .setEmoji('🔥')
   );
 }
 
