@@ -13,15 +13,15 @@ module.exports = {
   // For prefix: "lustart" → works automatically since name is "start".
 
   async execute(interaction) {
+    await interaction.deferReply().catch(() => {});
     const uid = interaction.user.id;
     const isNew = !(await userExists(uid));
 
     // First /start: pick a language first. The picker button grants the role.
     if (isNew) {
-      return interaction.reply({
+      return interaction.editReply({
         embeds: [buildLanguageEmbed()],
         components: [buildLanguageRow(uid)],
-        ephemeral: false,
       });
     }
 
@@ -29,11 +29,10 @@ module.exports = {
     const [activePrefix] = await getActivePrefixes(interaction.guild?.id, config.prefix, config.prefixAliases);
     await ensureUserLang(uid);
 
-    await interaction.reply({
+    await interaction.editReply({
       content: await t(uid, 'welcome.alreadyRegistered'),
       embeds: [buildWelcomeEmbed(activePrefix, uid)],
       components: [buildWelcomeSelect(uid)],
-      ephemeral: false,
     });
   },
 };
