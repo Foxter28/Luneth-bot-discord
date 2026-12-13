@@ -16,13 +16,6 @@ const client = new Client({
     GatewayIntentBits.MessageContent, // required to read prefix command message content
     GatewayIntentBits.GuildVoiceStates, // required to detect voice channels and members in voice
   ],
-  ws: {
-    properties: {
-      $os: 'android',
-      $browser: 'Discord VR',
-      $device: 'Meta Quest 3',
-    },
-  },
 });
 client.commands = new Collection();
 
