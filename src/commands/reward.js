@@ -17,7 +17,7 @@ function claimRow(userId, rewardId) {
   return new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`${CLAIM_ID}${rewardId}`)
-      .setLabel(T(userId, 'reward.btnClaim', { n: rewardId }))
+      .setLabel(T(userId, 'reward.btnClaim'))
       .setStyle(ButtonStyle.Success)
       .setEmoji('🎁')
   );

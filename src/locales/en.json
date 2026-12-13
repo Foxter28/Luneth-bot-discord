@@ -483,7 +483,7 @@
   "reward.expiry": "<t:{ts}:R> (<t:{ts}:f>)",
   "reward.noExpiry": "no expiry",
   "reward.footer": "Reward #{id} · click the button to claim",
-  "reward.btnClaim": "Claim #{n}",
+  "reward.btnClaim": "Claim",
   "reward.btnClaimed": "Claimed",
   "reward.claimed": "🎉 You claimed **{amount} {coin}**! Check your balance with `/coin`.",
   "reward.already": "✅ You already claimed this reward.",

@@ -482,7 +482,7 @@
   "reward.expiry": "<t:{ts}:R> (<t:{ts}:f>)",
   "reward.noExpiry": "tanpa batas waktu",
   "reward.footer": "Reward #{id} · klik tombol untuk klaim",
-  "reward.btnClaim": "Claim #{n}",
+  "reward.btnClaim": "Claim",
   "reward.btnClaimed": "Sudah diklaim",
   "reward.claimed": "🎉 Kamu berhasil klaim **{amount} {coin}**! Cek saldomu dengan `/coin`.",
   "reward.already": "✅ Kamu sudah pernah klaim hadiah ini.",
