@@ -7,7 +7,6 @@
   "lang.invalid": "❌ Unknown language. Available: {list}",
   "lang.roleGranted": "🌱 Beginner role granted. Welcome to Luneth!",
   "lang.roleFailed": "⚠️ Language saved, but the beginner role could not be granted. Please ask a server admin.",
-
   "common.maintenance": "<:warning:1546422653420830842> **Luneth is currently under maintenance.**\nPlease check back shortly once maintenance is complete.",
   "common.cooldown": "⏳ Please don't spam! Wait **{seconds} seconds** before using this feature again.",
   "common.clickTooFast": "⏳ Please don't click too fast!",
@@ -17,7 +16,6 @@
   "common.adminOnly": "❌ Only administrators can use this command.",
   "prefix.userNotFound": "❌ User for `{name}` not found. Mention the user, e.g. `@username`.",
   "prefix.channelNotFound": "❌ Channel for `{name}` not found. Mention the channel, e.g. `#channel`.",
-
   "welcome.title": "🌙 Welcome to Luneth!",
   "welcome.header": "# 🌟 Adventure Begins!\n> *A Moon & Fantasy economy adventure.*\n\nHello {mention}! You received a starter balance of **{balance} {coin}**.\n\n## 📖 Getting Started Guide\n\n{steps}\n\n## 💡 Need Help?\n> Type `/help` or `{prefix}help` to see all commands.",
   "welcome.step1": "**1.** {emote} **Check Wallet**\n> Type `/coin` or `{prefix}coin` (Starter balance: **{balance} {coin}** {emote})",
@@ -31,7 +29,6 @@
   "welcome.selectPlaceholder": "📂 Browse commands by category…",
   "welcome.mustStart": "🌙 You're not registered yet. Run `/start` or `lustart` first to pick a language and open the beginner guide.",
   "welcome.alreadyRegistered": "✅ You're already registered in Luneth. Here's your guide.",
-
   "wordle.title": "LUNETHLE — DAILY WORD PUZZLE",
   "wordle.subtitle": "Discover today's hidden word!",
   "wordle.date": "Date",
@@ -71,13 +68,10 @@
   "wordle.salaryNext": "Next distribution",
   "wordle.salaryHistory": "Your salary history",
   "wordle.salaryNone": "No salary received yet — rank in the top 3 of the streak leaderboard!",
-
   "coin.balance": "{symbol} **{user}** has **{balance} {coin}**",
-
   "daily.cooldown": "⏳ You already claimed your daily. Try again in **{hours}h {minutes}m**.\n\n**📅 Daily Streak — {streak}/{max}** 🔥\n{display}",
   "daily.streakComplete": "🎉 **Streak complete!** You claimed your daily **7 days in a row** and earned a bonus of **{bonus} {coin}**!\n(Base **{base}** + bonus **{bonus}**)\n⭐ **+{xp} XP** (Level {level})\nYour streak restarts — keep it going! 🔥\n\n**📅 7-Day Streak — COMPLETE** 🏆\n{display}",
   "daily.claimed": "✅ You received **{amount} {coin}**!\n⭐ **+{xp} XP** (Level {level})\n\n**📅 Daily Streak — {streak}/{max}** 🔥\n{display}",
-
   "work.cooldown": "⏳ You're still recovering from your last expedition. Try again in **{minutes} minutes**.",
   "work.title": "🧭 Expedition: {dungeon}",
   "work.gathered": "🧑‍🚀 You explored and gathered **{earned} {coin}**{bonus}!",
@@ -93,7 +87,6 @@
   "work.dungeon.ruins.desc": "Ancient Lunarian vaults — relics and silver blades await.",
   "work.dungeon.abyss.name": "🌑 Silent Abyss",
   "work.dungeon.abyss.desc": "Deep beyond the veil — high risk, the richest spoils.",
-
   "battle.cooldown": "⏳ You're tired from your last battle. Wait **{minutes} min**.",
   "battle.search": "🔍 Searching the wilds…",
   "battle.encounter": "⚔️ A wild {emoji} **{name}** appeared!",
@@ -114,7 +107,6 @@
   "battle.fallbackWin": "Victory",
   "battle.fallbackLose": "Defeat",
   "battle.fallbackYou": "You",
-
   "mine.statusTitle": "⛏️ Mining Status",
   "mine.statusDesc": "⛽ **Stamina:** {stamina}\n> Regen: **+1** per 2 min · Cost: **{cost}** per mine\n\n**Ore you can mine:**\n{ores}\n\n{tip}",
   "mine.statusTip": "🧑‍🚀 Tip: `/mine ore:silver_ingot` to target a specific ore.",
@@ -130,7 +122,6 @@
   "mine.staminaLeft": "⛽ **Stamina left:** {stamina}",
   "mine.quest": "📜 **Quest progress:** {label} — **{progress}/{goal}**\n",
   "mine.tipCraft": "> Mined materials are crafting ingredients — use `/craft` or `/sell`.",
-
   "quest.label.battle": "⚔️ Win battles",
   "quest.label.mine": "⛏️ Mine",
   "quest.label.work": "🧭 Explore dungeons via /work",
@@ -147,7 +138,6 @@
   "quest.completeTitle": "<:quest:1546426070771834880> Quest Complete!",
   "quest.claimedDesc": "✅ You claimed **{reward} {coin}**{item}!\n⭐ **+{xp} XP** (Level {level})",
   "quest.claimedFooter": "Come back tomorrow for a new quest!",
-
   "level.max": "🏆 **MAX LEVEL REACHED!**",
   "level.nextMajor": "Next Major Milestone: **Lv. {next}** (👑 **1x Legendary Crate** + Big Coins!)",
   "level.nextMinor": "Next Milestone: **Lv. {next}** (🎁 **1x Rare Crate** + Coins!)",
@@ -156,7 +146,6 @@
   "levelup.title": "🎉 LEVEL UP!",
   "levelup.reached": "🎉 You reached **Level {level}**!\n",
   "levelup.rewards": "🎁 **Level Up Rewards:**",
-
   "lb.noData": "📊 No data yet.",
   "lb.title": "# <:crown:1546422532117102593> Richest Leaderboard",
   "lb.subtitle": "Player rankings by {coin} balance",
@@ -164,13 +153,11 @@
   "lb.self": "-# Your position: #{rank} • {bal} {symbol}",
   "lb.notIn": "-# You're not in the data yet. Try `/daily` or `/work` first!",
   "lb.footer": "Requested by {user}",
-
   "inv.title": "🎒 Inventory — {user}",
   "inv.empty": "> *Your inventory is empty.*\n\n> Start exploring with `/work` or mining via `/mine`!",
   "inv.stored": "### 📦 Stored Items\n",
   "inv.tip": "-# 💡 Use `/equip` to wear gear or `/sell` to sell items.",
   "inv.footer": "{types} item types · Total: {total} items",
-
   "equip.slot.weapon": "⚔️ Weapon",
   "equip.slot.armor": "🛡️ Armor",
   "equip.slot.offhand": "🛡️ Off-hand",
@@ -193,7 +180,6 @@
   "equip.unequipped": "✅ Unequipped **{slot}**.",
   "equip.notOwned": "❌ You no longer own that item.",
   "equip.equipped": "✅ Equipped **{emoji} {name}**!",
-
   "shop.cat.common_weapon": "Common Weapons",
   "shop.cat.rare_weapon": "Rare Weapons",
   "shop.cat.legendary_weapon": "Legendary Weapons",
@@ -232,7 +218,6 @@
   "shop.successTitle": "✅ Purchase Successful!",
   "shop.successDesc": "You bought **{qty}x {emoji} {name}** for **{total} {coin}**!\n\nIt was added to your inventory. 🎒{roleNotice}",
   "shop.err": "❌ An error occurred.",
-
   "buy.listTitle": "🛒 Quick Buy — pick an item below",
   "buy.moreItems": "…{n} more items. Type `/buy <name>` to search any item directly.",
   "buy.listFooter": "Or type /buy <item> [quantity] to buy instantly",
@@ -245,7 +230,6 @@
   "buy.roleAdded": "\n🎉 **Role <@&{role}> has been added to your Discord account!**",
   "buy.roleFailed": "\n⚠️ Could not assign the role automatically (make sure the bot has Manage Roles permission and its role is positioned above that role).",
   "buy.newBal": "New balance: {bal} {coin}",
-
   "sell.confirmTitle": "💰 Bulk Sell Confirmation",
   "sell.confirmDesc": "You are about to sell **{count} items** ({types} types).\n\n{lines}{extra}\n\n**Total:** **{total} {coin}**\n\n⚠️ This cannot be undone!",
   "sell.andMore": "\n…and {n} more",
@@ -264,7 +248,6 @@
   "sell.cancelled": "❌ Cancelled — nothing was sold.",
   "sell.bulkTitle": "✅ Bulk Sale Complete!",
   "sell.bulkDesc": "You sold **{count} items** for **{total} {coin}**!",
-
   "craft.missingQuery": "❌ Specify an item to craft, e.g. `/craft item:lunar armor` or `lucraft lunar armor`.",
   "craft.notCraftable": "❌ **{query}** is not craftable.",
   "craft.craftableList": "\nCraftable items: {list}",
@@ -272,19 +255,16 @@
   "craft.needHave": "(need {need}, have {have})",
   "craft.title": "⚒️ Craft Successful!",
   "craft.desc": "{emoji} You crafted **{name}**!\nConsumed: {recipe}\n\nIt was added to your inventory. 🎒",
-
   "recipes.title": "⚒️ Forging Table & Crafting Recipes",
   "recipes.header": "# 📜 Luneth Recipe Book\n> Gather the materials below to craft legendary gear and weapons.\n\n{blocks}\n\n## 💡 How to Craft\n> Type `/craft item:<item_name>` or `{prefix}craft <item_name>` once you have all required materials!",
   "recipes.lineFooter": "\n> -# 🔨 Command: `/craft item:{id}` · Value: **{price} {coin}**",
   "recipes.footer": "{count} recipes available",
-
   "open.invalid": "❌ Not a valid crate. Try `crate_common`, `crate_rare`, or `crate_legendary`.",
   "open.notOwned": "❌ You don't have a **{label} Crate**. Buy one from /shop first.",
   "open.emptyPool": "❌ No items in this crate pool yet.",
   "open.title": "{emoji} {label} Crate Opened!",
   "open.desc": "You opened a **{label} Crate** and found…\n\n{emoji} **{name}** ✨\n(worth **{price} {coin}**)\n\nIt was added to your inventory! 🎒",
   "open.footer": "Use {prefix}open {id} to open more",
-
   "iteminfo.missingQuery": "❌ Specify an item name or ID, e.g. `luiteminfo moonfern`.",
   "iteminfo.notFound": "❌ Could not find any item matching **{query}**.",
   "iteminfo.notFoundTip": "\nCheck `/shop` or `/inventory` for correct names.",
@@ -301,7 +281,6 @@
   "iteminfo.statsLabel": "🛡️ **Gear Stats:**",
   "iteminfo.howToGet": "📍 **How to get:**",
   "iteminfo.unknown": "- Unknown origin",
-
   "transfer.invalidUser": "<:cannot:1546422441125879818> Please specify a valid user to transfer coins to.",
   "transfer.self": "<:cannot:1546422441125879818> You cannot transfer coins to yourself!",
   "transfer.bot": "<:cannot:1546422441125879818> You cannot transfer coins to a bot!",
@@ -310,7 +289,6 @@
   "transfer.title": "💸 Transfer Successful",
   "transfer.desc": "**{sender}** transferred **{amount} {coin}** to <@{target}>!\n\n💰 **Your new balance:** {bal} {coin}",
   "transfer.footer": "Recipient: {user}",
-
   "trade.unknownSub": "❌ Use `/trade create | list | cancel | offer` (or `lutrade list`).",
   "trade.listingTitle": "🔄 Trade Listing",
   "trade.seller": "**Seller:**",
@@ -353,7 +331,6 @@
   "trade.soldBtn": "✅ Sold",
   "trade.soldDM": "🔄 **Sold!** Your listing **{emoji} {name} ×{qty}** was bought for **{total} {coin}**.",
   "trade.bought": "✅ You bought **{qty}x {emoji} {name}** for **{total} {coin}**! It was added to your inventory.",
-
   "slots.badBet": "❌ Bet must be greater than 0.",
   "slots.maxBet": "❌ Maximum bet is **{max} {coin}**.",
   "slots.noBal": "❌ Your balance is not enough.",
@@ -366,7 +343,6 @@
   "slots.line.bot": "Bottom Row",
   "slots.line.d1": "Diagonal \\",
   "slots.line.d2": "Diagonal /",
-
   "cf.badBet": "❌ Bet must be greater than 0.",
   "cf.maxBet": "❌ Maximum bet is **{max} {coin}**.",
   "cf.noBal": "❌ Your balance is not enough. You need **{bet} {coin}**.",
@@ -377,7 +353,6 @@
   "cf.win": "You won **{payout} {coin}**! 🎉",
   "cf.lose": "You lost **{bet} {coin}**. 😢",
   "cf.allIn": " (all-in: **{bet}** {coin})",
-
   "bomber.active": "⚠️ You already have an active mines game! Finish it before starting a new one.",
   "bomber.badBet": "❌ Please enter a valid positive bet amount (e.g. `/bomber amount:1000` or `{prefix}bomber 1000`).",
   "bomber.maxBet": "❌ The maximum bet for Bomber is **{max} {coin}**.",
@@ -389,7 +364,6 @@
   "bomber.desc": "**Bet:** `{bet}` · **Mines:** `3`\n**Cash Out:** `{payout}` `({mult}x)`\n{next}",
   "bomber.next": "**Next:** `{amount}` `({mult}x)`",
   "bomber.notYours": "❌ This game has ended or belongs to someone else.",
-
   "gambling.title": "** 🎰 Gambling Info **",
   "gambling.desc": " ● 🎰 Slots\nMatch **3 in a row** on any of the **5 paylines** (**3 rows** + **2 diagonals X**) — multipliers **stack**!",
   "gambling.common": "🍒 Common",
@@ -410,19 +384,16 @@
   "gambling.bomberVal": "3x3 grid with **3 hidden bombs** 💣 and **6 diamonds** 💎. Reveal diamonds to multiply your payout and cash out anytime!",
   "gambling.multipliers": "📈 Multipliers",
   "gambling.bomberTry": "`{prefix}bomber 1000` or `{prefix}bomber all`",
-
   "scramble.title": "Scramble!",
   "scramble.prompt": "Unscramble the following letters to form a word:\n\n{chars}\n\nType your answer in the chat.\n\n⏳ Time: 15 seconds",
   "scramble.solvedHeader": "Unscramble the following letters to form a word:\n\n{chars}",
   "scramble.correct": "✅ **Correct!** You earned **{reward} {coin}**.",
   "scramble.wrong": "❌ **Wrong!** You didn't earn any reward.",
   "scramble.timeout": "**⌛ Time's Up!**",
-
   "give.success": "✅ Successfully gave **{amount} {coin}** to **{user}**.",
   "prefix.serverOnly": "❌ This command can only be used in a server, not DMs.",
   "prefix.invalid": "❌ Invalid prefix. Max 5 characters and no spaces allowed, e.g. `$`, `!`, `>>`.",
   "prefix.success": "✅ The text command prefix for this server is now **{prefix}**. Example: `{prefix}coin`.",
-
   "maint.noAdmin": "<:cannot:1546422441125879818> You do not have permission (Administrator) to use this command.",
   "maint.statusTitle": "<:warning:1546422653420830842> Bot Maintenance Status",
   "maint.active": "<:warning:1546422653420830842> ACTIVE (Maintenance)",
@@ -431,7 +402,6 @@
   "maint.updatedTitle": "<:warning:1546422653420830842> Maintenance Settings Updated",
   "maint.enabledDesc": "<:warning:1546422653420830842> **Maintenance mode has been ENABLED!**\n\nAll regular players will see a maintenance notice when attempting to use the bot.\nCommands can only be run in the testing channel: <#{channel}> and by Server Administrators.",
   "maint.disabledDesc": "🟢 **Maintenance mode has been DISABLED!**\n\nBot is now online and available for everyone in all channels.",
-
   "customrole.invalidFormat": "❌ Invalid format! Use: `/customrole buy name:<name> color1:<hex1> color2:<hex2>`\n*Prefix example: `lucustomrole buy Shadow Knight #FF007F #00F5D4`*",
   "customrole.invalidHex": "❌ Invalid hex color code! Please provide valid 6-digit hex codes like `#FF007F` and `#00F5D4`.",
   "customrole.insufficient": "❌ Insufficient balance! You need **{price} {coin}** (Your balance: **{bal} {coin}**).",
@@ -443,12 +413,10 @@
   "customrole.readyDesc": "Hey <@{buyer}>! 🎉\n\nYour **Custom Role** (**{name}**) has been created and approved by Staff (<@{staff}>)!\nThe role is now active on your Discord profile. Enjoy! 👑",
   "customrole.readyPing": "🎉 <@{buyer}>, your custom role is ready!",
   "customrole.completedBtn": "✅ Completed by {user}",
-
   "activity.noVoice": "❌ You must be in a voice channel or specify a target voice channel.",
   "activity.missingEnv": "❌ Missing CLIENT_ID or DISCORD_TOKEN configuration.",
   "activity.created": "Activity created for <#{channel}>!\n\n**Game:** {emoji} {label}\n\n👉 **Click this link to join:**\n{url}\n\n> *Or use the 🚀 Activities button in the voice channel.*",
   "activity.failed": "❌ Failed to create Activity invite.\n```\n{detail}\n```",
-
   "giveaway.adminOnly": "❌ This command is admin-only.",
   "giveaway.cannotSend": "❌ Cannot send to that channel.",
   "giveaway.started": "✅ Giveaway **#{id}** started! Prize {symbol} **{prize} {coin}** × {winners} winner(s), ends in **{duration} minutes**.",
@@ -470,10 +438,6 @@
   "giveaway.endedTitle": "🎉 GIVEAWAY ENDED",
   "giveaway.cancelledTitle": "🎉 GIVEAWAY CANCELLED",
 
-  "buy.alreadyHaveRole": "❌ You already have the role <@&{role}>!",
-  "buy.roleAdded": "\n🎉 **Role <@&{role}> has been added to your Discord account!**",
-  "buy.roleFailed": "\n⚠️ Could not assign the role automatically (make sure the bot has Manage Roles permission and its role is positioned above that role).",
-
   "streak.reminder": "⏰ **Streak Reminder!** Hey {mention}, don't forget to chat today to keep your streak alive! 🔥",
   "streak.increased": "<@{user}> your streak is now: **{n} day(s)**!",
   "streak.expired": "🥀 <@{user}> your streak of **{days} day(s)** has expired after a full day without chatting!\n💬 Don't worry — you can restore it with `/restore streak` (or `lurecoverystreak`) for **{cost} {coin}**.",
@@ -485,7 +449,6 @@
   "streak.noChannel": "❌ No streak reminder channel set yet. Use `/streak setchannel` in the target channel.",
   "streak.channelInfo": "🔔 Streak reminder channel: <#{channel}>",
   "streak.autoInfo": "🔥 **Streak system is fully automatic!** Just chat in any channel daily to build your streak.\nCheck rankings with `/streakleaderboard`.",
-
   "streakboard.title": "# 🔥 Streak Leaderboard",
   "streakboard.subtitle": "Player rankings by streak days (24h chat per day)",
   "streakboard.empty": "🔥 No active streaks yet. Chat in any channel to start one! 🔥",
@@ -494,7 +457,6 @@
   "streakboard.selfPos": "-# Your position: #{rank} • {n} day(s)",
   "streakboard.notActive": "-# You don't have an active streak yet. Chat anywhere to start! 🔥",
   "streakboard.footer": "Requested by {user}",
-
   "restore.btnLabel": "🔥 Restore Streak ({cost} {coin})",
   "restore.unknown": "❌ Unknown subcommand. Use `/restore streak` or `lurestore streak`.",
   "restore.noRecord": "❌ You do not have a streak record to restore. Chat in any channel to start your streak! 🔥",
@@ -503,7 +465,6 @@
   "restore.frozenInfo": "🥀 Your streak (**{days} day(s)**) expired because you didn't chat for a full day, but it can still be restored!\nUse `/restore streak` to bring it back for **{cost} {coin}**.",
   "restore.needCoins": "❌ You need **{cost}** {coin} to restore your streak. You have **{bal}** {coin}.\n💡 Try `/daily` or `/work` to earn some coins first.",
   "restore.success": "🔥 Your streak of **{days} day(s)** has been restored! You spent **{cost}** {coin}.\n✅ Your streak is active again — chat today so it doesn't expire again!",
-
   "reward.unknown": "❌ Use `/reward create amount:<coins> [duration:<number>] [unit:minutes|hours] [message:<note>]` or `/reward cancel`.",
   "reward.cancelPick": "🛑 Pick the reward to cancel from the list below. Members can't claim it after cancellation.",
   "reward.cancelEmpty": "✅ There are no active rewards to cancel.",
@@ -532,7 +493,6 @@
   "set.now": "Now",
   "set.days": "{n} day(s)",
   "set.footer": "Set by {user}",
-
   "panel.noReply": "ℹ️ No reply message is configured for this button.",
   "panel.noAdmin": "❌ You need Administrator permission to use this command.",
   "panel.reloaded": "✅ Panel config reloaded! Found **{count}** panel(s).",
@@ -555,7 +515,6 @@
   "panel.oldDeleted": " *(Old message deleted)*",
   "panel.processFailed": "❌ Failed to process the message: {err}",
   "panel.msgNotFound": "❌ Could not find a message with ID **`{id}`** in this channel.\nMake sure you run the command in the same channel as the message.",
-
   "promote.alreadyThere": "🎧 You are already in this voice channel: <#{channel}>!",
   "promote.moved": "🔊 You have been moved to <#{channel}>! Have fun chatting 🎉",
   "promote.activeFound": "🎙️ People are chatting in <#{channel}>! Click the channel to join.",
@@ -565,12 +524,10 @@
   "promote.panelDefaultDesc": "Want to chat or find someone to talk to? Hop into a voice channel now!\n\n👉 Click the **Click Here** button below to jump straight into an active voice channel!",
   "promote.panelFooter": "Click the button below to join / find voice",
   "promote.panelSent": "✅ Voice promotion panel sent to <#{channel}>!",
-
   "emojis.none": "<:cannot:1546422441125879818> No custom emojis found in this server. Upload some first in Server Settings -> Emoji.",
   "emojis.title": "✨ Server Custom Emojis",
   "emojis.found": "Found **{n}** emoji:\n\n{list}",
   "emojis.footer": "Copy the text format <:name:id> to use in configs",
-
   "help.title": "🌙 Luneth Commands",
   "help.heading": "# 📖 Bot Commands Directory",
   "help.intro": "> Use slash commands `/` or prefix `{prefix}`, e.g. `{prefix}coin`.\n> *Select a category from the dropdown below to explore all commands.*",

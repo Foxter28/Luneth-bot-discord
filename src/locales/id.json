@@ -470,10 +470,6 @@
   "giveaway.endedTitle": "🎉 GIVEAWAY SELESAI",
   "giveaway.cancelledTitle": "🎉 GIVEAWAY DIBATALKAN",
 
-  "buy.alreadyHaveRole": "❌ Kamu sudah memiliki role <@&{role}>!",
-  "buy.roleAdded": "\n🎉 **Role <@&{role}> telah berhasil dipasang ke akun Discord kamu!**",
-  "buy.roleFailed": "\n⚠️ Gagal memasang role secara otomatis (pastikan bot memiliki izin Manage Roles & posisi role bot di atas role tersebut).",
-
   "streak.reminder": "⏰ **Reminder Streak!** Hai {mention}, jangan lupa chat hari ini biar streak-mu tetap hidup! 🔥",
   "streak.increased": "<@{user}> streak-mu sekarang: **{n} hari**!",
   "streak.expired": "🥀 <@{user}> streak-mu sebanyak **{days} hari** telah hangus karena tidak chat selama 1 hari penuh!\n💬 Tenang — masih bisa ditebus dengan `/restore streak` (atau `lurecoverystreak`) seharga **{cost} {coin}**.",
