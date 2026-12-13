@@ -21,7 +21,7 @@ module.exports = {
       sub
         .setName('channel')
         .setDescription('[ADMIN] Show the current streak reminder channel')),
-  aliases: ['streak'],
+  aliases: ['streak', 'streaks', 'mystreak'],
 
   async execute(interaction) {
     const sub = interaction.options.getSubcommand(false);
