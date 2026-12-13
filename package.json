@@ -5,7 +5,7 @@
   "main": "src/index.js",
   "type": "commonjs",
   "scripts": {
-    "postinstall": "node scripts/build-activity-sdk.mjs",
+    "postinstall": "node scripts/build-activity-sdk.mjs || true",
     "start": "node --experimental-sqlite src/index.js",
     "deploy": "node src/deploy-commands.js",
     "build": "npm install && node src/deploy-commands.js",

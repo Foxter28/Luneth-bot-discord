@@ -304,8 +304,13 @@ client.on(Events.GuildMemberUpdate, async (oldMember, newMember) => {
   } catch { }
 });
 
-client.on(Events.Error, (err) => {
-  console.error('❌ Discord client error:', err.message);
+client.on(Events.Debug, (info) => {
+  if (info.includes('[WS]') || info.includes('Heartbeat') || info.includes('Session')) {
+    console.log(`[DEBUG WS] ${info}`);
+  }
+});
+client.on(Events.Warn, (info) => {
+  console.warn(`[WARN] ${info}`);
 });
 
 client.on(Events.ShardDisconnect, (id, event) => {
