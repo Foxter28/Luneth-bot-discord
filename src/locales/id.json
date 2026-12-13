@@ -7,7 +7,6 @@
   "lang.invalid": "❌ Bahasa tidak dikenal. Tersedia: {list}",
   "lang.roleGranted": "🌱 Role pemula sudah diberikan. Selamat datang di Luneth!",
   "lang.roleFailed": "⚠️ Bahasa tersimpan, tapi role pemula gagal diberikan. Hubungi admin server.",
-
   "common.maintenance": "<:warning:1546422653420830842> **Luneth sedang dalam masa maintenance.**\nSilakan coba lagi sebentar setelah maintenance selesai.",
   "common.cooldown": "⏳ Jangan spam! Tunggu **{seconds} detik** sebelum memakai fitur ini lagi.",
   "common.clickTooFast": "⏳ Jangan klik terlalu cepat!",
@@ -17,7 +16,6 @@
   "common.adminOnly": "❌ Hanya administrator yang bisa menggunakan command ini.",
   "prefix.userNotFound": "❌ User untuk `{name}` tidak ditemukan. Mention user-nya, misal `@username`.",
   "prefix.channelNotFound": "❌ Channel untuk `{name}` tidak ditemukan. Mention channel-nya, misal `#channel`.",
-
   "welcome.title": "🌙 Selamat Datang di Luneth!",
   "welcome.header": "# 🌟 Petualangan Dimulai!\n> *Petualangan ekonomi Bulan & Fantasi.*\n\nHai {mention}! Kamu menerima saldo awal **{balance} {coin}**.\n\n## 📖 Panduan Pemula\n\n{steps}\n\n## 💡 Butuh Bantuan?\n> Ketik `/help` atau `{prefix}help` untuk melihat semua command.",
   "welcome.step1": "**1.** {emote} **Cek Dompet**\n> Ketik `/coin` atau `{prefix}coin` (Saldo awal: **{balance} {coin}** {emote})",
@@ -31,7 +29,6 @@
   "welcome.selectPlaceholder": "📂 Jelajahi command berdasarkan kategori…",
   "welcome.mustStart": "🌙 Kamu belum terdaftar. Ketik `/start` atau `lustart` dulu untuk memilih bahasa dan membuka panduan pemula.",
   "welcome.alreadyRegistered": "✅ Kamu sudah terdaftar di Luneth. Ini buku panduanmu.",
-
   "wordle.title": "LUNETHLE — TEBAK KATA HARIAN",
   "wordle.subtitle": "Temukan kata tersembunyi hari ini!",
   "wordle.date": "Tanggal",
@@ -71,13 +68,10 @@
   "wordle.salaryNext": "Pembagian berikutnya",
   "wordle.salaryHistory": "Riwayat gajimu",
   "wordle.salaryNone": "Belum pernah menerima gaji — masuk 3 besar leaderboard streak!",
-
   "coin.balance": "{symbol} **{user}** memiliki **{balance} {coin}**",
-
   "daily.cooldown": "⏳ Kamu sudah klaim hadiah harian. Coba lagi dalam **{hours}j {minutes}m**.\n\n**📅 Streak Harian — {streak}/{max}** 🔥\n{display}",
   "daily.streakComplete": "🎉 **Streak selesai!** Kamu klaim hadiah harian **7 hari berturut-turut** dan mendapat bonus **{bonus} {coin}**!\n(Dasar **{base}** + bonus **{bonus}**)\n⭐ **+{xp} XP** (Level {level})\nStreak-mu dimulai ulang — lanjutkan terus! 🔥\n\n**📅 Streak 7 Hari — SELESAI** 🏆\n{display}",
   "daily.claimed": "✅ Kamu menerima **{amount} {coin}**!\n⭐ **+{xp} XP** (Level {level})\n\n**📅 Streak Harian — {streak}/{max}** 🔥\n{display}",
-
   "work.cooldown": "⏳ Kamu masih memulihkan diri dari ekspedisi terakhir. Coba lagi dalam **{minutes} menit**.",
   "work.title": "🧭 Ekspedisi: {dungeon}",
   "work.gathered": "🧑‍🚀 Kamu menjelajah dan mengumpulkan **{earned} {coin}**{bonus}!",
@@ -93,7 +87,6 @@
   "work.dungeon.ruins.desc": "Brankas kuno Lunarian — relik dan bilah perak menanti.",
   "work.dungeon.abyss.name": "🌑 Jurang Sunyi",
   "work.dungeon.abyss.desc": "Jauh di balik kabut — risiko tinggi, jarahan paling kaya.",
-
   "battle.cooldown": "⏳ Kamu masih lelah dari pertarungan terakhir. Tunggu **{minutes} menit**.",
   "battle.search": "🔍 Menjelajahi alam liar…",
   "battle.encounter": "⚔️ Seekor {emoji} **{name}** liar muncul!",
@@ -114,7 +107,6 @@
   "battle.fallbackWin": "Menang",
   "battle.fallbackLose": "Kalah",
   "battle.fallbackYou": "Kamu",
-
   "mine.statusTitle": "⛏️ Status Tambang",
   "mine.statusDesc": "⛽ **Stamina:** {stamina}\n> Regen: **+1** tiap 2 menit · Biaya: **{cost}** per tambang\n\n**Bijih yang bisa ditambang:**\n{ores}\n\n{tip}",
   "mine.statusTip": "🧑‍🚀 Tip: `/mine ore:silver_ingot` untuk menargetkan bijih tertentu.",
@@ -130,7 +122,6 @@
   "mine.staminaLeft": "⛽ **Sisa stamina:** {stamina}",
   "mine.quest": "📜 **Progres misi:** {label} — **{progress}/{goal}**\n",
   "mine.tipCraft": "> Material tambang dipakai untuk crafting — gunakan `/craft` atau `/sell`.",
-
   "quest.label.battle": "⚔️ Menangkan pertarungan",
   "quest.label.mine": "⛏️ Menambang",
   "quest.label.work": "🧭 Jelajahi dungeon lewat /work",
@@ -147,7 +138,6 @@
   "quest.completeTitle": "<:quest:1546426070771834880> Misi Selesai!",
   "quest.claimedDesc": "✅ Kamu mengklaim **{reward} {coin}**{item}!\n⭐ **+{xp} XP** (Level {level})",
   "quest.claimedFooter": "Kembali lagi besok untuk misi baru!",
-
   "level.max": "🏆 **LEVEL MAKSIMAL TERCAPAI!**",
   "level.nextMajor": "Milestone Besar Berikutnya: **Lv. {next}** (👑 **1x Legendary Crate** + Koin Besar!)",
   "level.nextMinor": "Milestone Berikutnya: **Lv. {next}** (🎁 **1x Rare Crate** + Koin!)",
@@ -156,7 +146,6 @@
   "levelup.title": "🎉 NAIK LEVEL!",
   "levelup.reached": "🎉 Kamu mencapai **Level {level}**!\n",
   "levelup.rewards": "🎁 **Hadiah Naik Level:**",
-
   "lb.noData": "📊 Belum ada data.",
   "lb.title": "# <:crown:1546422532117102593> Leaderboard Terkaya",
   "lb.subtitle": "Peringkat pemain berdasarkan saldo {coin}",
@@ -164,13 +153,11 @@
   "lb.self": "-# Posisimu: #{rank} • {bal} {symbol}",
   "lb.notIn": "-# Kamu belum masuk daftar. Coba `/daily` atau `/work` dulu!",
   "lb.footer": "Diminta oleh {user}",
-
   "inv.title": "🎒 Inventaris — {user}",
   "inv.empty": "> *Inventarismu kosong.*\n\n> Mulai menjelajah dengan `/work` atau menambang lewat `/mine`!",
   "inv.stored": "### 📦 Item Tersimpan\n",
   "inv.tip": "-# 💡 Gunakan `/equip` untuk memakai gear atau `/sell` untuk menjual item.",
   "inv.footer": "{types} jenis item · Total: {total} item",
-
   "equip.slot.weapon": "⚔️ Senjata",
   "equip.slot.armor": "🛡️ Armor",
   "equip.slot.offhand": "🛡️ Off-hand",
@@ -193,7 +180,6 @@
   "equip.unequipped": "✅ Melepas **{slot}**.",
   "equip.notOwned": "❌ Kamu tidak lagi memiliki item tersebut.",
   "equip.equipped": "✅ Memakai **{emoji} {name}**!",
-
   "shop.cat.common_weapon": "Senjata Common",
   "shop.cat.rare_weapon": "Senjata Rare",
   "shop.cat.legendary_weapon": "Senjata Legendary",
@@ -232,7 +218,6 @@
   "shop.successTitle": "✅ Pembelian Berhasil!",
   "shop.successDesc": "Kamu membeli **{qty}x {emoji} {name}** seharga **{total} {coin}**!\n\nItem sudah masuk ke inventarismu. 🎒{roleNotice}",
   "shop.err": "❌ Terjadi kesalahan.",
-
   "buy.listTitle": "🛒 Beli Cepat — pilih item di bawah",
   "buy.moreItems": "…{n} item lainnya. Ketik `/buy <nama>` untuk mencari langsung.",
   "buy.listFooter": "Atau ketik /buy <item> [jumlah] untuk langsung membeli",
@@ -245,7 +230,6 @@
   "buy.roleAdded": "\n🎉 **Role <@&{role}> telah berhasil dipasang ke akun Discord kamu!**",
   "buy.roleFailed": "\n⚠️ Gagal memasang role secara otomatis (pastikan bot memiliki izin Manage Roles & posisi role bot di atas role tersebut).",
   "buy.newBal": "Saldo baru: {bal} {coin}",
-
   "sell.confirmTitle": "💰 Konfirmasi Jual Massal",
   "sell.confirmDesc": "Kamu akan menjual **{count} item** ({types} jenis).\n\n{lines}{extra}\n\n**Total:** **{total} {coin}**\n\n⚠️ Aksi ini tidak dapat dibatalkan!",
   "sell.andMore": "\n…dan {n} lainnya",
@@ -264,7 +248,6 @@
   "sell.cancelled": "❌ Dibatalkan — tidak ada yang dijual.",
   "sell.bulkTitle": "✅ Penjualan Massal Selesai!",
   "sell.bulkDesc": "Kamu menjual **{count} item** seharga **{total} {coin}**!",
-
   "craft.missingQuery": "❌ Tentukan item yang mau dibuat, misal `/craft item:lunar armor` atau `lucraft lunar armor`.",
   "craft.notCraftable": "❌ **{query}** tidak dapat di-craft.",
   "craft.craftableList": "\nItem yang bisa di-craft: {list}",
@@ -272,19 +255,16 @@
   "craft.needHave": "(butuh {need}, punya {have})",
   "craft.title": "⚒️ Craft Berhasil!",
   "craft.desc": "{emoji} Kamu membuat **{name}**!\nBahan terpakai: {recipe}\n\nItem ditambahkan ke inventarismu. 🎒",
-
   "recipes.title": "⚒️ Meja Tempa & Resep Craft",
   "recipes.header": "# 📜 Buku Resep Luneth\n> Kumpulkan bahan-bahan di bawah untuk membuat perlengkapan dan senjata legendaris.\n\n{blocks}\n\n## 💡 Cara Craft\n> Ketik `/craft item:<nama_item>` atau `{prefix}craft <nama_item>` setelah semua bahan terkumpul!",
   "recipes.lineFooter": "\n> -# 🔨 Command: `/craft item:{id}` · Nilai: **{price} {coin}**",
   "recipes.footer": "{count} resep tersedia",
-
   "open.invalid": "❌ Peti tidak valid. Coba `crate_common`, `crate_rare`, atau `crate_legendary`.",
   "open.notOwned": "❌ Kamu tidak memiliki **{label} Crate**. Beli dulu di /shop.",
   "open.emptyPool": "❌ Belum ada item di dalam peti ini.",
   "open.title": "{emoji} {label} Crate Dibuka!",
   "open.desc": "Kamu membuka **{label} Crate** dan menemukan…\n\n{emoji} **{name}** ✨\n(senilai **{price} {coin}**)\n\nItem masuk ke inventarismu! 🎒",
   "open.footer": "Gunakan {prefix}open {id} untuk membuka lagi",
-
   "iteminfo.missingQuery": "❌ Tentukan nama atau ID item, misal `luiteminfo moonfern`.",
   "iteminfo.notFound": "❌ Tidak ada item yang cocok dengan **{query}**.",
   "iteminfo.notFoundTip": "\nCek `/shop` atau `/inventory` untuk nama yang benar.",
@@ -301,7 +281,6 @@
   "iteminfo.statsLabel": "🛡️ **Stat Perlengkapan:**",
   "iteminfo.howToGet": "📍 **Cara Mendapatkan:**",
   "iteminfo.unknown": "- Asal tidak diketahui",
-
   "transfer.invalidUser": "<:cannot:1546422441125879818> Pilih user yang valid untuk menerima transfer koin.",
   "transfer.self": "<:cannot:1546422441125879818> Kamu tidak bisa transfer koin ke dirimu sendiri!",
   "transfer.bot": "<:cannot:1546422441125879818> Kamu tidak bisa transfer koin ke bot!",
@@ -310,7 +289,6 @@
   "transfer.title": "💸 Transfer Berhasil",
   "transfer.desc": "**{sender}** mengirim **{amount} {coin}** ke <@{target}>!\n\n💰 **Saldo barumu:** {bal} {coin}",
   "transfer.footer": "Penerima: {user}",
-
   "trade.unknownSub": "❌ Gunakan `/trade create | list | cancel | offer` (atau `lutrade list`).",
   "trade.listingTitle": "🔄 Listing Perdagangan",
   "trade.seller": "**Penjual:**",
@@ -353,7 +331,6 @@
   "trade.soldBtn": "✅ Terjual",
   "trade.soldDM": "🔄 **Terjual!** Listing-mu **{emoji} {name} ×{qty}** dibeli seharga **{total} {coin}**.",
   "trade.bought": "✅ Kamu membeli **{qty}x {emoji} {name}** seharga **{total} {coin}**! Item masuk ke inventarismu.",
-
   "slots.badBet": "❌ Taruhan harus lebih dari 0.",
   "slots.maxBet": "❌ Taruhan maksimal adalah **{max} {coin}**.",
   "slots.noBal": "❌ Saldomu tidak cukup.",
@@ -366,7 +343,6 @@
   "slots.line.bot": "Baris Bawah",
   "slots.line.d1": "Diagonal \\",
   "slots.line.d2": "Diagonal /",
-
   "cf.badBet": "❌ Taruhan harus lebih dari 0.",
   "cf.maxBet": "❌ Taruhan maksimal adalah **{max} {coin}**.",
   "cf.noBal": "❌ Saldomu tidak cukup. Kamu butuh **{bet} {coin}**.",
@@ -377,7 +353,6 @@
   "cf.win": "Kamu menang **{payout} {coin}**! 🎉",
   "cf.lose": "Kamu kalah **{bet} {coin}**. 😢",
   "cf.allIn": " (all-in: **{bet}** {coin})",
-
   "bomber.active": "⚠️ Kamu masih punya permainan mines yang aktif! Selesaikan dulu sebelum mulai baru.",
   "bomber.badBet": "❌ Masukkan jumlah taruhan yang valid (misal `/bomber amount:1000` atau `{prefix}bomber 1000`).",
   "bomber.maxBet": "❌ Taruhan maksimal Bomber adalah **{max} {coin}**.",
@@ -389,7 +364,6 @@
   "bomber.desc": "**Taruhan:** `{bet}` · **Bom:** `3`\n**Cash Out:** `{payout}` `({mult}x)`\n{next}",
   "bomber.next": "**Berikutnya:** `{amount}` `({mult}x)`",
   "bomber.notYours": "❌ Game ini sudah selesai atau milik orang lain.",
-
   "gambling.title": "** 🎰 Info Gambling **",
   "gambling.desc": " ● 🎰 Slots\nCocokkan **3 simbol berurutan** di **5 garis menang** (**3 baris** + **2 diagonal X**) — pengali **ditumpuk**!",
   "gambling.common": "🍒 Umum",
@@ -410,19 +384,16 @@
   "gambling.bomberVal": "Papan 3x3 dengan **3 bom tersembunyi** 💣 dan **6 berlian** 💎. Buka berlian untuk melipatgandakan hadiah & cash out kapan saja!",
   "gambling.multipliers": "📈 Pengali",
   "gambling.bomberTry": "`{prefix}bomber 1000` atau `{prefix}bomber all`",
-
   "scramble.title": "Susun Kata!",
   "scramble.prompt": "Susun huruf-huruf berikut menjadi sebuah kata:\n\n{chars}\n\nKetik jawabanmu di chat.\n\n⏳ Waktu: 15 detik",
   "scramble.solvedHeader": "Susun huruf-huruf berikut menjadi sebuah kata:\n\n{chars}",
   "scramble.correct": "✅ **Benar!** Kamu mendapat **{reward} {coin}**.",
   "scramble.wrong": "❌ **Salah!** Kamu tidak mendapat hadiah.",
   "scramble.timeout": "**⌛ Waktu Habis!**",
-
   "give.success": "✅ Berhasil memberi **{amount} {coin}** kepada **{user}**.",
   "prefix.serverOnly": "❌ Command ini hanya bisa digunakan di server, bukan DM.",
   "prefix.invalid": "❌ Prefix tidak valid. Maksimal 5 karakter & tanpa spasi, misal `$`, `!`, `>>`.",
   "prefix.success": "✅ Prefix command teks untuk server ini sekarang **{prefix}**. Contoh: `{prefix}coin`.",
-
   "maint.noAdmin": "<:cannot:1546422441125879818> Kamu tidak punya izin (Administrator) untuk menggunakan command ini.",
   "maint.statusTitle": "<:warning:1546422653420830842> Status Maintenance Bot",
   "maint.active": "<:warning:1546422653420830842> AKTIF (Maintenance)",
@@ -431,7 +402,6 @@
   "maint.updatedTitle": "<:warning:1546422653420830842> Pengaturan Maintenance Diperbarui",
   "maint.enabledDesc": "<:warning:1546422653420830842> **Mode maintenance telah DIAKTIFKAN!**\n\nSemua pemain biasa akan melihat pesan maintenance saat memakai bot.\nCommand hanya bisa dijalankan di channel testing: <#{channel}> dan oleh Administrator Server.",
   "maint.disabledDesc": "🟢 **Mode maintenance telah DINONAKTIFKAN!**\n\nBot sekarang online kembali untuk semua orang di semua channel.",
-
   "customrole.invalidFormat": "❌ Format salah! Gunakan: `/customrole buy name:<nama> color1:<hex1> color2:<hex2>`\n*Contoh prefix: `lucustomrole buy Shadow Knight #FF007F #00F5D4`*",
   "customrole.invalidHex": "❌ Kode warna hex tidak valid! Berikan 6 digit hex valid seperti `#FF007F` dan `#00F5D4`.",
   "customrole.insufficient": "❌ Saldo tidak cukup! Kamu butuh **{price} {coin}** (Saldomu: **{bal} {coin}**).",
@@ -443,12 +413,10 @@
   "customrole.readyDesc": "Hai <@{buyer}>! 🎉\n\n**Custom Role** kamu (**{name}**) sudah dibuat dan disetujui oleh Staff (<@{staff}>)!\nRole sekarang sudah aktif di profil Discord kamu. Selamat menikmati! 👑",
   "customrole.readyPing": "🎉 <@{buyer}>, custom role kamu sudah siap!",
   "customrole.completedBtn": "✅ Diselesaikan oleh {user}",
-
   "activity.noVoice": "❌ Kamu harus berada di voice channel atau menentukan channel voice tujuan.",
   "activity.missingEnv": "❌ Konfigurasi CLIENT_ID atau DISCORD_TOKEN belum lengkap.",
   "activity.created": "Activity berhasil dibuat untuk <#{channel}>!\n\n**Game:** {emoji} {label}\n\n👉 **Klik link ini untuk masuk:**\n{url}\n\n> *Atau gunakan tombol 🚀 Activities di voice channel.*",
   "activity.failed": "❌ Gagal membuat Activity invite.\n```\n{detail}\n```",
-
   "giveaway.adminOnly": "❌ Command ini khusus admin.",
   "giveaway.cannotSend": "❌ Tidak bisa kirim ke channel itu.",
   "giveaway.started": "✅ Giveaway **#{id}** dimulai! Hadiah {symbol} **{prize} {coin}** × {winners} pemenang, berakhir dalam **{duration} menit**.",
@@ -469,8 +437,11 @@
   "giveaway.ended": "Selesai",
   "giveaway.endedTitle": "🎉 GIVEAWAY SELESAI",
   "giveaway.cancelledTitle": "🎉 GIVEAWAY DIBATALKAN",
-
-  "streak.reminder": "⏰ **Reminder Streak!** Hai {mention}, jangan lupa chat hari ini biar streak-mu tetap hidup! 🔥",
+  "streak.checkNoRecord": "❌ Kamu belum memiliki riwayat streak. Cukup chat di channel mana saja untuk langsung memulai streak-mu! 🔥",
+  "streak.statusExpired": "🥀 Streak-mu sebanyak **{days} hari** telah **hangus** karena terlewat 1 hari.\n💬 Gunakan `/restore streak` atau klik tombol pulihkan di reminder untuk mengembalikannya seharga **{cost} {coin}**.",
+  "streak.statusActiveToday": "🔥 **Streak-mu Aktif!** Kamu sudah check-in hari ini dengan **{days} hari** berturut-turut. Pertahankan terus!",
+  "streak.statusPendingToday": "⚠️ **Streak-mu butuh check-in hari ini!** Kamu punya **{days} hari** streak. Chat di channel mana saja sekarang agar tidak hangus!",
+  "streak.statusActive": "🔥 **Streak-mu Aktif!** Kamu punya **{days} hari** streak.",
   "streak.increased": "<@{user}> streak-mu sekarang: **{n} hari**!",
   "streak.expired": "🥀 <@{user}> streak-mu sebanyak **{days} hari** telah hangus karena tidak chat selama 1 hari penuh!\n💬 Tenang — masih bisa ditebus dengan `/restore streak` (atau `lurecoverystreak`) seharga **{cost} {coin}**.",
   "streak.frozenPending": "🥀 <@{user}> streak-mu (**{days} hari**) sedang hangus karena tidak chat 1 hari penuh.\n💬 Ketik `/restore streak` untuk mengembalikannya seharga **{cost} {coin}** — kalau tidak, streak baru akan dimulai dari 1 lagi.",
@@ -481,7 +452,6 @@
   "streak.noChannel": "❌ Belum ada channel pengingat streak yang diatur. Gunakan `/streak setchannel` di channel tujuan.",
   "streak.channelInfo": "🔔 Channel pengingat streak: <#{channel}>",
   "streak.autoInfo": "🔥 **Sistem streak sepenuhnya otomatis!** Cukup chat di channel mana saja setiap hari untuk menambah streak-mu.\nCek peringkat dengan `/streakleaderboard`.",
-
   "streakboard.title": "# 🔥 Leaderboard Streak",
   "streakboard.subtitle": "Peringkat pemain berdasarkan hari streak (chat 24 jam per hari)",
   "streakboard.empty": "🔥 Belum ada streak aktif. Chat di channel mana saja untuk memulai! 🔥",
@@ -490,7 +460,6 @@
   "streakboard.selfPos": "-# Posisimu: #{rank} • {n} hari",
   "streakboard.notActive": "-# Kamu belum punya streak aktif. Chat di mana saja untuk memulai! 🔥",
   "streakboard.footer": "Diminta oleh {user}",
-
   "restore.btnLabel": "🔥 Pulihkan Streak ({cost} {coin})",
   "restore.unknown": "❌ Subcommand tidak dikenal. Gunakan `/restore streak` atau `lurestore streak`.",
   "restore.noRecord": "❌ Kamu tidak memiliki catatan streak untuk ditebus. Chat di channel mana saja untuk memulai streak! 🔥",
@@ -499,7 +468,6 @@
   "restore.frozenInfo": "🥀 Streak-mu (**{days} hari**) sudah hangus karena tidak chat selama 1 hari penuh, tapi masih bisa ditebus!\nGunakan `/restore streak` untuk mengembalikannya seharga **{cost} {coin}**.",
   "restore.needCoins": "❌ Kamu butuh **{cost}** {coin} untuk menebus streak. Kamu punya **{bal}** {coin}.\n💡 Coba `/daily` atau `/work` untuk mengumpulkan koin dulu.",
   "restore.success": "🔥 Streak **{days} hari** milikmu berhasil ditebus! Kamu menghabiskan **{cost}** {coin}.\n✅ Streak-mu aktif lagi — chat hari ini biar tidak hangus lagi!",
-
   "reward.unknown": "❌ Gunakan `/reward create amount:<koin> [duration:<angka>] [unit:minutes|hours] [message:<ucapan>]` atau `/reward cancel`.",
   "reward.cancelPick": "🛑 Pilih reward yang mau dibatalkan dari daftar di bawah. Member tidak bisa klaim setelah dibatalkan.",
   "reward.cancelEmpty": "✅ Tidak ada reward aktif yang bisa dibatalkan.",
@@ -520,7 +488,6 @@
   "reward.already": "✅ Kamu sudah pernah klaim hadiah ini.",
   "reward.expired": "⏳ Maaf, hadiah ini sudah kedaluwarsa.",
   "reward.gone": "❌ Hadiah ini sudah tidak tersedia.",
-
   "set.notRegistered": "belum terdaftar",
   "set.oldLabel": "{n} hari {extra}",
   "set.title": "🔥 Streak Diatur!",
@@ -529,7 +496,6 @@
   "set.now": "Sekarang",
   "set.days": "{n} hari",
   "set.footer": "Diatur oleh {user}",
-
   "panel.noReply": "ℹ️ Tidak ada pesan balasan yang dikonfigurasi untuk tombol ini.",
   "panel.noAdmin": "❌ Anda tidak memiliki izin Administrator untuk menggunakan command ini.",
   "panel.reloaded": "✅ Konfigurasi panel berhasil dimuat ulang! Terdeteksi **{count}** panel.",
@@ -552,7 +518,6 @@
   "panel.oldDeleted": " *(Pesan lama dihapus)*",
   "panel.processFailed": "❌ Gagal memproses pesan: {err}",
   "panel.msgNotFound": "❌ Gagal menemukan pesan dengan ID **`{id}`** di channel ini.\nPastikan Anda menjalankan command di channel yang sama dengan pesan tersebut.",
-
   "promote.alreadyThere": "🎧 Kamu sudah berada di voice channel ini: <#{channel}>!",
   "promote.moved": "🔊 Kamu berhasil dipindahkan ke <#{channel}>! Selamat mengobrol 🎉",
   "promote.activeFound": "🎙️ Ada teman mengobrol di <#{channel}>! Klik channel tersebut untuk langsung bergabung.",
@@ -562,12 +527,10 @@
   "promote.panelDefaultDesc": "Ingin mengobrol atau mencari teman bicara? Masuk ke voice channel sekarang!\n\n👉 Klik tombol **Click Here** di bawah untuk langsung terhubung ke voice channel yang aktif!",
   "promote.panelFooter": "Klik tombol di bawah untuk join / cari voice",
   "promote.panelSent": "✅ Panel promosi voice berhasil dikirim ke <#{channel}>!",
-
   "emojis.none": "<:cannot:1546422441125879818> Tidak ada custom emoji yang ditemukan di server ini. Silakan upload dulu di Server Settings -> Emoji.",
   "emojis.title": "✨ Daftar Custom Emoji Server",
   "emojis.found": "Ditemukan **{n}** emoji:\n\n{list}",
   "emojis.footer": "Copy format teks <:name:id> untuk dimasukkan ke konfigurasi",
-
   "help.title": "🌙 Daftar Command Luneth",
   "help.heading": "# 📖 Direktori Command Bot",
   "help.intro": "> Gunakan slash command `/` atau prefix `{prefix}`, misal `{prefix}coin`.\n> *Pilih kategori di dropdown bawah untuk melihat semua command.*",
