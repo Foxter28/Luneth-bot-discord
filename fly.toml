@@ -2,10 +2,7 @@ app = "luneth-bot-discord"
 primary_region = "sin"
 
 [build]
-  builder = "paketobuildpacks/builder:base"
-
-[env]
-  NODE_VERSION = "22"
+  dockerfile = "Dockerfile"
 
 [http_service]
   internal_port = 3000
