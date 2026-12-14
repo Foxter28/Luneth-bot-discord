@@ -446,7 +446,7 @@
   "streak.expired": "🥀 <@{user}> streak-mu sebanyak **{days} hari** telah hangus karena tidak chat selama 1 hari penuh!\n💬 Tenang — masih bisa ditebus dengan `/restore streak` (atau `lurecoverystreak`) seharga **{cost} {coin}**.",
   "streak.frozenPending": "🥀 <@{user}> streak-mu (**{days} hari**) sedang hangus karena tidak chat 1 hari penuh.\n💬 Ketik `/restore streak` untuk mengembalikannya seharga **{cost} {coin}** — kalau tidak, streak baru akan dimulai dari 1 lagi.",
   "streak.guildOnly": "❌ Command ini hanya bisa digunakan di server.",
-  "streak.regNotNeeded": "ℹ️ Pendaftaran sudah tidak diperlukan! Cukup chat di channel mana saja setiap hari dan streak-mu otomatis terhitung. 🔥",
+  "streak.reminder": "⏰ **Reminder Streak!** Hai {mention}, jangan lupa chat hari ini biar streak-mu tidak putus dan tetap hidup! 🔥",
   "streak.adminOnly": "❌ Hanya administrator yang dapat mengatur channel streak.",
   "streak.setSuccess": "✅ Channel pengingat streak diatur ke <#{channel}>.",
   "streak.noChannel": "❌ Belum ada channel pengingat streak yang diatur. Gunakan `/streak setchannel` di channel tujuan.",

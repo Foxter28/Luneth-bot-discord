@@ -250,8 +250,11 @@ async function sendReminder(client, config) {
       await channel.send({
         embeds: [
           new EmbedBuilder()
+            .setColor(0xfa621a)
+            .setTitle('🔥 LUNETH STREAK REMINDER')
             .setDescription(text)
-            .setThumbnail('attachment://streak.png'),
+            .setThumbnail('attachment://streak.png')
+            .setFooter({ text: 'Kirim pesan di channel mana saja hari ini untuk mempertahankan streak!' }),
         ],
         files: [{ attachment: STREAK_IMAGE, name: 'streak.png' }],
       });
