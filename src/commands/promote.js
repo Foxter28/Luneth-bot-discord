@@ -93,12 +93,10 @@ module.exports = {
       new ButtonBuilder()
         .setCustomId(LIST_BTN_ID)
         .setLabel('List Voice')
-        .setEmoji('📋')
         .setStyle(ButtonStyle.Primary),
       new ButtonBuilder()
         .setCustomId(RANDOM_BTN_ID)
         .setLabel('Random Voice')
-        .setEmoji('🎲')
         .setStyle(ButtonStyle.Success)
     );
 
