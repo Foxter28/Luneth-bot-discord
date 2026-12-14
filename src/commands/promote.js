@@ -130,24 +130,19 @@ module.exports = {
     if (interaction.customId === LIST_BTN_ID) {
       if (activeVoices.length === 0) {
         return interaction.reply({
-          content: '🎙️ Belum ada voice channel yang terisi oleh member saat ini.',
+          content: 'Belum ada voice channel yang terisi oleh member saat ini.',
           flags: 64,
         });
       }
 
+      const lines = activeVoices.map((item, idx) => {
+        return `**\`${idx + 1}\`** <#${item.channel.id}> (${item.members.length} orang)`;
+      });
+
       const listEmbed = new EmbedBuilder()
         .setColor(0x5865f2)
-        .setTitle('📋 Daftar Voice Channel Aktif')
-        .setDescription('Berikut adalah voice channel yang sedang digunakan member:\n');
-
-      for (const item of activeVoices) {
-        const memberNames = item.members.map((m) => m.displayName).join(', ');
-        listEmbed.addFields({
-          name: `🔊 #${item.channel.name} (${item.members.length} orang)`,
-          value: `👤 ${memberNames}`,
-          inline: false,
-        });
-      }
+        .setTitle('Daftar Voice Channel Aktif')
+        .setDescription('Silakan klik salah satu channel di bawah untuk bergabung:\n\n' + lines.join('\n'));
 
       return interaction.reply({
         embeds: [listEmbed],
