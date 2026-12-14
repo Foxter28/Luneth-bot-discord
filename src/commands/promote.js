@@ -10,7 +10,40 @@ const {
 } = require('discord.js');
 const { tSync: T } = require('../i18n');
 
-const BUTTON_ID = 'promote_voice_join';
+const LIST_BTN_ID = 'promote_list_btn';
+const RANDOM_BTN_ID = 'promote_random_btn';
+
+// Helper: ambil semua voice channel yang ada user manusianya (bukan bot)
+async function getActiveVoiceChannels(guild) {
+  const channels = guild.channels.cache.size ? guild.channels.cache : await guild.channels.fetch();
+  const out = [];
+
+  for (const c of channels.values()) {
+    if (!c || !c.isVoiceBased() || c.type === ChannelType.GuildStageVoice) continue;
+
+    // Hitung member manusia di channel ini
+    const humanMembers = c.members ? c.members.filter((m) => !m.user?.bot) : new Map();
+    let count = humanMembers.size;
+
+    // Periksa juga voiceStates cache jika members cache kosong
+    if (count === 0) {
+      for (const vs of guild.voiceStates.cache.values()) {
+        if (vs.channelId === c.id && !vs.member?.user?.bot) {
+          count++;
+          humanMembers.set(vs.member.id, vs.member);
+        }
+      }
+    }
+
+    if (count > 0) {
+      const isFull = c.userLimit > 0 && count >= c.userLimit;
+      if (!isFull) {
+        out.push({ channel: c, members: Array.from(humanMembers.values()) });
+      }
+    }
+  }
+  return out;
+}
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -19,7 +52,7 @@ module.exports = {
     .addSubcommand((sub) =>
       sub
         .setName('voice')
-        .setDescription('[ADMIN] Kirim ajakan voice dengan tombol Click Here (random voice join)')
+        .setDescription('[ADMIN] Kirim panel promosi voice (List Voice & Random Voice)')
         .addStringOption((opt) =>
           opt.setName('message').setDescription('Pesan kustom ajakan (opsional)').setRequired(false)
         )
@@ -58,10 +91,15 @@ module.exports = {
 
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
-        .setCustomId(BUTTON_ID)
-        .setLabel('Click Here')
-        .setEmoji('🎙️')
-        .setStyle(ButtonStyle.Primary)
+        .setCustomId(LIST_BTN_ID)
+        .setLabel('List Voice')
+        .setEmoji('📋')
+        .setStyle(ButtonStyle.Primary),
+      new ButtonBuilder()
+        .setCustomId(RANDOM_BTN_ID)
+        .setLabel('Random Voice')
+        .setEmoji('🎲')
+        .setStyle(ButtonStyle.Success)
     );
 
     if (targetChannel.id === interaction.channelId) {
@@ -73,7 +111,8 @@ module.exports = {
   },
 
   async handleComponent(interaction) {
-    if (!interaction.isButton() || interaction.customId !== BUTTON_ID) return false;
+    if (!interaction.isButton()) return false;
+    if (interaction.customId !== LIST_BTN_ID && interaction.customId !== RANDOM_BTN_ID) return false;
 
     const guild = interaction.guild;
     const userId = interaction.user.id;
@@ -82,86 +121,90 @@ module.exports = {
       return true;
     }
 
-    // Ambil full member agar perms & voice state lengkap
     const member =
       interaction.member instanceof GuildMember
         ? interaction.member
         : await guild.members.fetch(userId).catch(() => interaction.member);
 
-    const channels = guild.channels.cache.size ? guild.channels.cache : await guild.channels.fetch();
+    const activeVoices = await getActiveVoiceChannels(guild);
 
-    // Voice channels yang bisa diakses & dihubungkan oleh member
-    const voiceChannels = channels.filter((c) => {
-      if (!c || !c.isVoiceBased() || c.type === ChannelType.GuildStageVoice) return false;
-      const perms = c.permissionsFor(member);
-      return perms && perms.has(PermissionFlagsBits.Connect);
-    });
-
-    // Voice channels yang aktif (memiliki member non-bot dan belum penuh)
-    // Cek voiceStates guild + c.members untuk deteksi akurat
-    const activeVoices = voiceChannels.filter((c) => {
-      let voiceMembersCount = 0;
-      for (const vs of guild.voiceStates.cache.values()) {
-        if (vs.channelId === c.id && !vs.member?.user?.bot) {
-          voiceMembersCount++;
-        }
+    // ── 1. TOMBOL LIST VOICE ───────────────────────────────────────────
+    if (interaction.customId === LIST_BTN_ID) {
+      if (activeVoices.length === 0) {
+        return interaction.reply({
+          content: '🎙️ Belum ada voice channel yang terisi oleh member saat ini.',
+          flags: 64,
+        });
       }
-      const channelMembersCount = c.members ? c.members.filter((m) => !m.user?.bot).size : 0;
-      const humanCount = Math.max(voiceMembersCount, channelMembersCount);
-      const isFull = c.userLimit > 0 && humanCount >= c.userLimit;
-      return humanCount > 0 && !isFull;
-    });
 
-    if (activeVoices.size > 0) {
-      const targetVoice = activeVoices.random();
+      const listEmbed = new EmbedBuilder()
+        .setColor(0x5865f2)
+        .setTitle('📋 Daftar Voice Channel Aktif')
+        .setDescription('Berikut adalah voice channel yang sedang digunakan member:\n');
+
+      for (const item of activeVoices) {
+        const memberNames = item.members.map((m) => m.displayName).join(', ');
+        listEmbed.addFields({
+          name: `🔊 #${item.channel.name} (${item.members.length} orang)`,
+          value: `👤 ${memberNames}`,
+          inline: false,
+        });
+      }
+
+      return interaction.reply({
+        embeds: [listEmbed],
+        flags: 64,
+      });
+    }
+
+    // ── 2. TOMBOL RANDOM VOICE ───────────────────────────────────────────
+    if (interaction.customId === RANDOM_BTN_ID) {
+      if (activeVoices.length === 0) {
+        return interaction.reply({
+          content: '🎙️ Belum ada voice channel yang terisi oleh member saat ini.',
+          flags: 64,
+        });
+      }
+
+      // Ambil voice acak
+      const randomItem = activeVoices[Math.floor(Math.random() * activeVoices.length)];
+      const targetChannel = randomItem.channel;
+
       const currentVoiceId = member.voice?.channelId || guild.voiceStates.cache.get(userId)?.channelId;
 
-      // Jika user sudah berada di dalam voice channel di server
+      // Jika user sudah di dalam voice channel
       if (currentVoiceId) {
-        if (currentVoiceId === targetVoice.id) {
-          await interaction.reply({
-            content: T(userId, 'promote.alreadyThere', { channel: targetVoice.id }),
+        if (currentVoiceId === targetChannel.id) {
+          return interaction.reply({
+            content: `🎧 Kamu sudah berada di channel **#${targetChannel.name}**!`,
             flags: 64,
           });
-          return true;
         }
 
         try {
           if (member.voice?.setChannel) {
-            await member.voice.setChannel(targetVoice.id);
-            await interaction.reply({
-              content: T(userId, 'promote.moved', { channel: targetVoice.id }),
+            await member.voice.setChannel(targetChannel.id);
+            return interaction.reply({
+              content: `✨ Berhasil dipindah otomatis ke **#${targetChannel.name}**! Selamat mengobrol 🎉`,
               flags: 64,
             });
-            return true;
           }
         } catch {
-          // Fallback jika bot kekurangan permission Move Members
-          await interaction.reply({
-            content: T(userId, 'promote.activeFound', { channel: targetVoice.id }),
+          // Fallback jika bot tidak punya izin Move Members
+          return interaction.reply({
+            content: `🎲 Voice acak pilihanmu: <#${targetChannel.id}> — silakan join secara manual!`,
             flags: 64,
           });
-          return true;
         }
       }
 
       // Jika user belum connect ke voice
-      await interaction.reply({
-        content: T(userId, 'promote.activeFound', { channel: targetVoice.id }),
+      return interaction.reply({
+        content: `🎲 Voice acak pilihanmu: <#${targetChannel.id}> — silakan join secara manual!`,
         flags: 64,
       });
-      return true;
     }
 
-    // Jika tidak ada seorang pun di voice channel mana pun
-    const emptyVoice = voiceChannels.find((c) => !c.userLimit || (c.members?.size || 0) < c.userLimit);
-    const suggestion = emptyVoice ? T(userId, 'promote.suggestTarget', { channel: emptyVoice.id }) : '';
-
-    await interaction.reply({
-      content: T(userId, 'promote.emptyVoice', { target: suggestion }),
-      flags: 64,
-    });
-    return true;
+    return false;
   },
 };
-
