@@ -228,10 +228,31 @@ function buildServerContext(guild, member) {
     .map((c) => `/${c.name}: ${c.description}`)
     .join('\n');
 
+  const emojisOut = [];
+  if (guild.emojis?.cache) {
+    for (const e of guild.emojis.cache.values()) {
+      if (!e || e.available === false) continue;
+      const tag = e.animated ? `<a:${e.name}:${e.id}>` : `<:${e.name}:${e.id}>`;
+      emojisOut.push(`${tag} (${e.name})`);
+      if (emojisOut.length >= 80) break;
+    }
+  }
+
+  const stickersOut = [];
+  if (guild.stickers?.cache) {
+    for (const s of guild.stickers.cache.values()) {
+      if (!s || s.available === false) continue;
+      stickersOut.push(`- ${s.name} (ID: ${s.id})`);
+      if (stickersOut.length >= 25) break;
+    }
+  }
+
   return {
     createdStr,
     channelsText: channelsOut.slice(0, 80).join('\n') || '(tidak ada channel terbaca)',
     rolesText: rolesSorted.join('\n') || '(tidak ada role)',
+    emojisText: emojisOut.join(', '),
+    stickersText: stickersOut.join('\n'),
     senderInfo: `${member?.displayName || 'Member'} | Status: ${senderStatus} | Role tertinggi: ${senderTopRole}`,
     cmdList,
   };
@@ -243,10 +264,11 @@ function buildSystemInstruction(guild, member) {
     aiSettings.persona || DEFAULT_AI_SETTINGS.persona,
     '',
     'ATURAN PENTING:',
-    '1. Untuk menyebut atau mengarahkan member ke sebuah channel teks atau voice channel, SELALU gunakan format tag Discord persis <#ID> yang ada di daftar channel di bawah. JANGAN PERNAH mengarang ID channel atau ID role sendiri.',
+    '1. Ngobrol sewajarnya. Jangan memaksa menyebut atau menyuruh member ke channel tertentu jika tidak ditanya atau tidak relevan dengan obrolan. HANYA gunakan tag <#ID> (dari daftar channel di bawah) ketika member memang bertanya tempatnya atau butuh diarahkan ke sana. JANGAN PERNAH mengarang ID channel atau ID role sendiri.',
     '2. Untuk menyebut role, gunakan nama role atau <@&ROLE_ID> hanya jika perlu dan ID-nya ada di daftar role di bawah. Jangan gunakan @everyone atau @here.',
-    '3. Jika kamu tidak tahu jawaban pastinya, katakan jujur dan arahkan member ke channel bantuan atau hubungi staff.',
-    '4. Jawaban maksimal ~1500 karakter agar nyaman dibaca di chat Discord.',
+    '3. Jika kamu tidak tahu jawaban pastinya, bilang saja jujur dengan santai (atau sarankan tanya ke staff kalau memang soal teknis server).',
+    '4. Jawaban ringkas dan enak dibaca di chat Discord (maksimal ~1500 karakter).',
+    '5. DILARANG memakai emoji standar/bawaan HP/Windows (seperti 😂, 😊, 🔥, 🌙, 👍, 🎉, dll.). Jika ingin berekspresi, WAJIB gunakan HANYA Custom Emote Server dari daftar di bawah (maksimal 1-2 emote per pesan, jangan spam, dan JANGAN mengarang ID), atau pakai Stiker Server dengan menulis [STICKER:ID_STIKER] di paling akhir pesan (maksimal 1 stiker, opsional).',
     '',
     '=== INFO SERVER OTOMATIS ===',
     `Nama Server: ${guild.name}`,
@@ -264,6 +286,12 @@ function buildSystemInstruction(guild, member) {
     ctx.cmdList,
   ];
 
+  if (ctx.emojisText) {
+    parts.push('', '=== CUSTOM EMOTE SERVER (BOLEH DIPAKAI SECUKUPNYA) ===', ctx.emojisText);
+  }
+  if (ctx.stickersText) {
+    parts.push('', '=== STIKER SERVER (OPSIONAL, PAKAI [STICKER:ID] DI AKHIR) ===', ctx.stickersText);
+  }
   if (aiSettings.serverStory.trim()) {
     parts.push('', '=== SEJARAH & CERITA SERVER (CUSTOM ADMIN) ===', aiSettings.serverStory.trim());
   }
@@ -390,7 +418,7 @@ async function handleAiMessage(message, client) {
 
   if (!cleanPrompt && !gate.repliedMsg) {
     await message.reply({
-      content: 'Hai! Ada yang bisa Luneth bantu seputar server atau command bot? Tanya saja langsung ya! 🌙',
+      content: 'Hai! Ada yang mau ditanyain atau dibahas? Ngobrol aja langsung ya.',
       allowedMentions: { repliedUser: true, parse: [] },
     }).catch(() => {});
     userCooldowns.set(message.author.id, Date.now());
@@ -415,13 +443,41 @@ async function handleAiMessage(message, client) {
   try {
     const sys = buildServerContext ? buildSystemInstruction(message.guild, message.member) : '';
     let replyText = await callGeminiApi(sys, contents);
+
+    // Parse optional [STICKER:ID] marker and validate against this guild's stickers.
+    const stickerIds = [];
+    replyText = replyText.replace(/\[STICKER:(\d{15,22})\]/gi, (_, sid) => {
+      if (stickerIds.length < 1 && message.guild?.stickers?.cache?.has(sid)) {
+        stickerIds.push(sid);
+      }
+      return '';
+    }).trim();
+
     if (replyText.length > 1950) {
       replyText = replyText.slice(0, 1945) + '…';
     }
-    await message.reply({
-      content: replyText,
+    if (!replyText && stickerIds.length === 0) {
+      replyText = '🌙';
+    }
+
+    const payload = {
       allowedMentions: { repliedUser: true, parse: ['users'] },
-    });
+    };
+    if (replyText) payload.content = replyText;
+    if (stickerIds.length) payload.stickers = stickerIds;
+
+    try {
+      await message.reply(payload);
+    } catch (sendErr) {
+      // Fallback: if Discord rejects the sticker, still send the text reply cleanly.
+      if (payload.stickers) {
+        delete payload.stickers;
+        if (!payload.content) payload.content = '🌙';
+        await message.reply(payload);
+      } else {
+        throw sendErr;
+      }
+    }
     return true;
   } catch (err) {
     console.error('[AI] Gemini error:', err.message);
