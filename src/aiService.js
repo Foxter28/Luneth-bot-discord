@@ -32,6 +32,7 @@ const DEFAULT_AI_SETTINGS = {
 
 let aiSettings = { ...DEFAULT_AI_SETTINGS };
 let settingsLoaded = false;
+let lastAiError = null;
 const userCooldowns = new Map(); // userId -> lastReplyMs
 
 function isPlainObj(v) {
@@ -267,29 +268,35 @@ function buildSystemInstruction(guild, member) {
 }
 
 async function callGeminiApi(systemInstruction, contents) {
-  const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
+  const apiKey = String(process.env.GEMINI_API_KEY || '').trim().replace(/^['"]|['"]$/g, '');
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY belum diatur di environment server (.env atau Fly.io Secrets).');
   }
 
   const primaryModel = aiSettings.model || 'gemini-2.5-flash';
-  const modelsToTry = primaryModel === 'gemini-2.0-flash'
-    ? ['gemini-2.0-flash']
-    : [primaryModel, 'gemini-2.0-flash'];
+  const fallbacks = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+  const modelsToTry = [...new Set([primaryModel, ...fallbacks])];
 
   let lastErr = null;
   for (const model of modelsToTry) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const generationConfig = {
+      temperature: 0.7,
+      maxOutputTokens: 1500,
+    };
+    // Gemini 2.5 models use thinking tokens out of maxOutputTokens by default;
+    // disabling thinking keeps chat replies fast and prevents empty responses.
+    if (model.startsWith('gemini-2.5')) {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
+
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemInstruction }] },
         contents,
-        generationConfig: {
-          temperature: 0.7,
-          maxOutputTokens: 700,
-        },
+        generationConfig,
       }),
     });
 
@@ -299,17 +306,36 @@ async function callGeminiApi(systemInstruction, contents) {
         ?.map((p) => p.text || '')
         .join('')
         .trim();
-      if (text) return text;
-      throw new Error('Gemini mengembalikan respons kosong.');
+      if (text) {
+        lastAiError = null;
+        return text;
+      }
+      const finishReason = data?.candidates?.[0]?.finishReason || 'UNKNOWN';
+      lastErr = new Error(`Gemini (${model}) mengembalikan respons kosong (${finishReason}).`);
+      continue;
     }
 
     const msg = data?.error?.message || `HTTP ${res.status}`;
-    lastErr = new Error(msg);
-    // Retry fallback model only on model-not-found (404)
-    if (res.status !== 404) break;
+    lastErr = new Error(`[${model}] ${msg}`);
+    // Invalid API key / permission error won't be fixed by trying another model.
+    if (res.status === 401 || res.status === 403) break;
   }
 
+  lastAiError = lastErr ? { message: lastErr.message, at: Date.now() } : null;
   throw lastErr || new Error('Gagal menghubungi Gemini API.');
+}
+
+async function testGeminiConnection() {
+  await loadAiSettings();
+  const reply = await callGeminiApi(
+    'Kamu adalah Luneth AI. Jawab 1 kalimat singkat dalam Bahasa Indonesia.',
+    [{ role: 'user', parts: [{ text: 'Tes koneksi, apakah kamu aktif?' }] }]
+  );
+  return { ok: true, model: aiSettings.model, reply };
+}
+
+function getLastAiError() {
+  return lastAiError;
 }
 
 async function handleAiMessage(message, client) {
@@ -377,4 +403,6 @@ module.exports = {
   buildServerContext,
   buildSystemInstruction,
   handleAiMessage,
+  testGeminiConnection,
+  getLastAiError,
 };

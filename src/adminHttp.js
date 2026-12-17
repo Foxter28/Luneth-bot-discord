@@ -276,6 +276,7 @@ async function handleAdminRequest(req, res, pathname) {
       return sendJson(res, 200, {
         ai: aiService.getAiSettings(),
         geminiKeyPresent: Boolean(String(process.env.GEMINI_API_KEY || '').trim()),
+        lastError: aiService.getLastAiError(),
         channels: getGuildChannels(),
       }), true;
     } catch (err) {
@@ -292,6 +293,17 @@ async function handleAdminRequest(req, res, pathname) {
       return sendJson(res, 200, { ok: true, ai: saved }), true;
     } catch (err) {
       return sendJson(res, 400, { error: err.message }), true;
+    }
+  }
+
+  // 12. Test Gemini API connection live and return real error details if any
+  if (pathname === '/api/admin/ai/test' && req.method === 'POST') {
+    try {
+      const aiService = require('./aiService');
+      const result = await aiService.testGeminiConnection();
+      return sendJson(res, 200, result), true;
+    } catch (err) {
+      return sendJson(res, 502, { ok: false, error: err.message }), true;
     }
   }
 

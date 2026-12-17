@@ -705,9 +705,11 @@
               </div>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                 <span class="badge" id="ai-key-badge">Memeriksa GEMINI_API_KEY…</span>
+                <button type="button" id="btn-ai-test">Tes Koneksi AI</button>
                 <button type="submit" class="primary" id="btn-ai-save">Simpan Pengaturan AI</button>
               </div>
             </div>
+            <div id="ai-test-result" class="alert hidden" style="margin-top:12px;margin-bottom:0;"></div>
           </div>
 
           <div class="card">
@@ -1294,7 +1296,7 @@
         if (aiData) {
           aiState = aiData.ai;
           aiChannels = aiData.channels || [];
-          renderAiTab(aiData.geminiKeyPresent);
+          renderAiTab(aiData.geminiKeyPresent, aiData.lastError);
         }
         $('view-login').classList.add('hidden');
         $('view-app').classList.remove('hidden');
@@ -1346,12 +1348,17 @@
         }
       }
 
-      function renderAiTab(geminiKeyPresent) {
+      function renderAiTab(geminiKeyPresent, lastError) {
         if (!aiState) return;
         const keyBadge = $('ai-key-badge');
         if (geminiKeyPresent !== undefined) {
           keyBadge.textContent = geminiKeyPresent ? 'GEMINI_API_KEY Aktif' : 'GEMINI_API_KEY Belum Diset';
           keyBadge.className = 'badge ' + (geminiKeyPresent ? 'custom' : 'admin');
+        }
+        if (lastError && lastError.message) {
+          const box = $('ai-test-result');
+          box.className = 'alert err';
+          box.textContent = 'Error terakhir dari Gemini: ' + lastError.message;
         }
         $('ai-enabled').value = aiState.enabled ? 'true' : 'false';
         $('ai-model').value = aiState.model || 'gemini-2.5-flash';
@@ -1425,6 +1432,29 @@
       });
 
       $('ai-disabled-channels').addEventListener('input', renderAiChannelPicker);
+
+      $('btn-ai-test').addEventListener('click', async () => {
+        const box = $('ai-test-result');
+        $('btn-ai-test').disabled = true;
+        box.className = 'alert warn';
+        box.textContent = 'Menghubungi Gemini API…';
+        try {
+          const res = await api('/api/admin/ai/test', { method: 'POST' });
+          box.className = 'alert';
+          box.style.borderColor = 'rgba(45, 212, 191, 0.45)';
+          box.style.background = 'rgba(45, 212, 191, 0.08)';
+          box.style.color = '#99f6e4';
+          box.textContent = 'Berhasil terhubung! Balasan Gemini: "' + res.reply + '"';
+        } catch (err) {
+          box.className = 'alert err';
+          box.removeAttribute('style');
+          box.style.marginTop = '12px';
+          box.style.marginBottom = '0';
+          box.textContent = 'Gagal terhubung ke Gemini: ' + err.message;
+        } finally {
+          $('btn-ai-test').disabled = false;
+        }
+      });
 
       $('ai-form').addEventListener('submit', async (e) => {
         e.preventDefault();
