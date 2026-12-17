@@ -19,7 +19,7 @@ const AI_SETTING_KEY = 'ai_settings';
 
 const DEFAULT_AI_SETTINGS = {
   enabled: true,
-  model: 'gemini-2.5-flash',
+  model: 'gemini-flash-lite-latest',
   cooldownSeconds: 8,
   ignoreEveryoneHere: true,
   disabledChannels: [], // channel IDs where AI stays silent
@@ -29,6 +29,14 @@ const DEFAULT_AI_SETTINGS = {
   roleGuide: '',
   extraFaq: '',
 };
+
+const RETIRED_MODELS = new Set([
+  'gemini-1.5-flash',
+  'gemini-2.0-flash',
+  'gemini-2.0-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+]);
 
 let aiSettings = { ...DEFAULT_AI_SETTINGS };
 let settingsLoaded = false;
@@ -47,7 +55,9 @@ function sanitizeAiSettings(raw) {
   if (typeof raw.ignoreEveryoneHere === 'boolean') base.ignoreEveryoneHere = raw.ignoreEveryoneHere;
 
   const model = String(raw.model || '').trim();
-  if (model) base.model = model;
+  if (model) {
+    base.model = RETIRED_MODELS.has(model) ? DEFAULT_AI_SETTINGS.model : model;
+  }
 
   const cd = Number(raw.cooldownSeconds);
   if (Number.isFinite(cd) && cd >= 0 && cd <= 300) {
@@ -287,31 +297,39 @@ async function callGeminiApi(systemInstruction, contents) {
     throw new Error('GEMINI_API_KEY belum diatur di environment server (.env atau Fly.io Secrets).');
   }
 
-  const primaryModel = aiSettings.model || 'gemini-2.5-flash';
-  const fallbacks = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
+  const primaryModel = aiSettings.model || DEFAULT_AI_SETTINGS.model;
+  const fallbacks = [
+    'gemini-flash-lite-latest',
+    'gemini-flash-latest',
+    'gemini-3-flash-preview',
+    'gemini-3.5-flash-lite',
+    'gemma-4-26b-a4b-it',
+  ];
   const modelsToTry = [...new Set([primaryModel, ...fallbacks])];
 
   const errors = [];
   for (const model of modelsToTry) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const generationConfig = {
-      temperature: 0.7,
-      maxOutputTokens: 1500,
+    const isGemma = model.startsWith('gemma-');
+    const payloadContents = isGemma
+      ? [
+          { role: 'user', parts: [{ text: `${systemInstruction}\n\nPertanyaan user:` }] },
+          ...contents,
+        ]
+      : contents;
+
+    const body = {
+      contents: payloadContents,
+      generationConfig: { maxOutputTokens: 1500 },
     };
-    // Gemini 2.5 models use thinking tokens out of maxOutputTokens by default;
-    // disabling thinking keeps chat replies fast and prevents empty responses.
-    if (model.startsWith('gemini-2.5')) {
-      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    if (!isGemma && systemInstruction) {
+      body.systemInstruction = { parts: [{ text: systemInstruction }] };
     }
 
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents,
-        generationConfig,
-      }),
+      body: JSON.stringify(body),
     });
 
     const data = await res.json().catch(() => ({}));

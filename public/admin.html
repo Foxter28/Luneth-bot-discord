@@ -725,8 +725,8 @@
               </div>
               <div>
                 <label for="ai-model">Model Gemini</label>
-                <input type="text" id="ai-model" placeholder="gemini-2.5-flash" />
-                <div class="field-hint">Rekomendasi gratis &amp; cepat: <code>gemini-2.5-flash</code></div>
+                <input type="text" id="ai-model" placeholder="gemini-flash-lite-latest" />
+                <div class="field-hint">Rekomendasi gratis &amp; cepat: <code>gemini-flash-lite-latest</code> atau <code>gemini-flash-latest</code></div>
               </div>
               <div>
                 <label for="ai-cooldown">Cooldown per Member (detik)</label>
@@ -1361,7 +1361,7 @@
           box.textContent = 'Error terakhir dari Gemini: ' + lastError.message;
         }
         $('ai-enabled').value = aiState.enabled ? 'true' : 'false';
-        $('ai-model').value = aiState.model || 'gemini-2.5-flash';
+        $('ai-model').value = aiState.model || 'gemini-flash-lite-latest';
         $('ai-cooldown').value = aiState.cooldownSeconds ?? 8;
         $('ai-ignore-everyone').value = aiState.ignoreEveryoneHere ? 'true' : 'false';
         $('ai-disabled-channels').value = (aiState.disabledChannels || []).join(', ');
@@ -1462,7 +1462,7 @@
         try {
           const payload = {
             enabled: $('ai-enabled').value === 'true',
-            model: $('ai-model').value.trim() || 'gemini-2.5-flash',
+            model: $('ai-model').value.trim() || 'gemini-flash-lite-latest',
             cooldownSeconds: Number($('ai-cooldown').value),
             ignoreEveryoneHere: $('ai-ignore-everyone').value === 'true',
             disabledChannels: parseDisabledChannelInput(),
