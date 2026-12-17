@@ -80,7 +80,8 @@ module.exports = {
 
     const targetChannel =
       (interaction.options?.getChannel ? interaction.options.getChannel('channel') : null) || interaction.channel;
-    const customMsg = interaction.options?.getString ? interaction.options.getString('message') : null;
+    const rawMsg = interaction.options?.getString ? interaction.options.getString('message') : null;
+    const customMsg = rawMsg ? rawMsg.replace(/\\n/g, '\n') : null;
     const messageContent = customMsg || T(uid, 'promote.panelDefaultDesc');
 
     const row = new ActionRowBuilder().addComponents(
