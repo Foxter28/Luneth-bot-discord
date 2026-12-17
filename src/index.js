@@ -276,6 +276,14 @@ client.once(Events.ClientReady, async (c) => {
   setInterval(syncBoosters, 10 * 60 * 1000);
 });
 
+// Organic AI new-member greeting (sparingly greets 0-2 joiners per WIB day)
+client.on(Events.GuildMemberAdd, (member) => {
+  const { maybeGreetNewMember } = require('./aiService');
+  maybeGreetNewMember(member, client).catch((err) =>
+    console.warn('⚠️ AI welcome error:', err?.message || err)
+  );
+});
+
 // Auto-delete user from database when they leave the server
 client.on(Events.GuildMemberRemove, async (member) => {
   try {

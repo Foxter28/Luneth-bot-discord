@@ -194,6 +194,77 @@ function mockRes() {
   assert.ok(sysPrompt.includes('Lunera berdiri tahun 2024'));
   assert.ok(sysPrompt.includes('Owner -> Admin -> Member'));
 
+  // 6. Sticker parsing: sticker-first drops sticker before text, fake IDs are ignored
+  const guildWithSticker = {
+    ...guild,
+    stickers: { cache: new Map([['123456789012345678', { id: '123456789012345678', name: 'ngakak', available: true }]]) },
+  };
+  const p1 = aiService.parseAiReplyParts('[STICKER:123456789012345678]\nwkwk kocak banget sih', guildWithSticker);
+  assert.strictEqual(p1.stickerId, '123456789012345678');
+  assert.strictEqual(p1.stickerFirst, true);
+  assert.strictEqual(p1.cleanText, 'wkwk kocak banget sih');
+
+  const p2 = aiService.parseAiReplyParts('iya bener juga [STICKER:123456789012345678]', guildWithSticker);
+  assert.strictEqual(p2.stickerId, '123456789012345678');
+  assert.strictEqual(p2.stickerFirst, false);
+  assert.strictEqual(p2.cleanText, 'iya bener juga');
+
+  const p3 = aiService.parseAiReplyParts('[STICKER:999999999999999999] halo', guildWithSticker);
+  assert.strictEqual(p3.stickerId, null);
+  assert.strictEqual(p3.cleanText, 'halo');
+
+  // 7. Sparing emote/sticker prompt rule + organic daily-capped welcome logic
+  assert.ok(sysPrompt.includes('JANGAN sering memakai stiker atau custom emote'));
+  for (const r of [0, 0.24, 0.5, 0.74, 0.99]) {
+    const lim = aiService.pickDailyWelcomeLimit(() => r);
+    assert.ok([0, 1, 2].includes(lim));
+  }
+  assert.strictEqual(
+    aiService.evaluateWelcomeEligibility({ state: { date: '2026-12-17', limit: 0, count: 0, lastGreetAt: 0 } }).reason,
+    'quiet_day'
+  );
+  assert.strictEqual(
+    aiService.evaluateWelcomeEligibility({ state: { date: '2026-12-17', limit: 1, count: 1, lastGreetAt: 0 } }).reason,
+    'daily_limit_reached'
+  );
+  assert.strictEqual(
+    aiService.evaluateWelcomeEligibility({
+      state: { date: '2026-12-17', limit: 2, count: 1, lastGreetAt: 1000 },
+      now: 1000 + 60_000,
+      randomFn: () => 0.1,
+    }).reason,
+    'cooldown'
+  );
+  assert.strictEqual(
+    aiService.evaluateWelcomeEligibility({
+      state: { date: '2026-12-17', limit: 2, count: 0, lastGreetAt: 0 },
+      now: 10_000_000,
+      randomFn: () => 0.95,
+    }).reason,
+    'random_skip'
+  );
+  assert.strictEqual(
+    aiService.evaluateWelcomeEligibility({
+      state: { date: '2026-12-17', limit: 2, count: 1, lastGreetAt: 1000 },
+      now: 1000 + aiService.WELCOME_MIN_GAP_MS + 1000,
+      randomFn: () => 0.2,
+    }).allowed,
+    true
+  );
+
+  // Welcome channel resolution skips disabled channels
+  const resolved = aiService.resolveWelcomeChannel(guild, { ...saved, welcomeChannelId: '' });
+  assert.strictEqual(resolved.id, publicText.id);
+  const resolvedDisabled = aiService.resolveWelcomeChannel(guild, { ...saved, welcomeChannelId: updateChannel.id });
+  assert.strictEqual(resolvedDisabled, null);
+
+  const day1 = await aiService.loadWelcomeState('2026-12-17', () => 0.99);
+  assert.strictEqual(day1.date, '2026-12-17');
+  assert.strictEqual(day1.limit, 2);
+  const day2 = await aiService.loadWelcomeState('2026-12-18', () => 0.0);
+  assert.strictEqual(day2.date, '2026-12-18');
+  assert.strictEqual(day2.limit, 0);
+
   console.log('All AI service checks passed ✅');
   process.exit(0);
 })().catch((err) => {

@@ -739,6 +739,19 @@
                   <option value="false">Nonaktif</option>
                 </select>
               </div>
+              <div>
+                <label for="ai-welcome-enabled">Sapaan Member Baru Organik (Seperti Manusia)</label>
+                <select id="ai-welcome-enabled">
+                  <option value="true">Aktif — Sapa sesekali (acak 0–2 orang/hari)</option>
+                  <option value="false">Mati (OFF)</option>
+                </select>
+                <div class="field-hint">Batas harian acak (kadang 0, 1, atau 2 orang per hari WIB) supaya natural &amp; tidak spam.</div>
+              </div>
+              <div>
+                <label for="ai-welcome-channel">Channel ID Sapaan Member Baru (Opsional)</label>
+                <input type="text" id="ai-welcome-channel" placeholder="Kosongkan = otomatis pilih #general / system channel" />
+                <div class="field-hint">Jika diisi, AI hanya menyapa di channel tersebut (selama channel tidak masuk daftar OFF).</div>
+              </div>
             </div>
           </div>
 
@@ -1364,6 +1377,8 @@
         $('ai-model').value = aiState.model || 'gemini-flash-lite-latest';
         $('ai-cooldown').value = aiState.cooldownSeconds ?? 8;
         $('ai-ignore-everyone').value = aiState.ignoreEveryoneHere ? 'true' : 'false';
+        $('ai-welcome-enabled').value = aiState.welcomeEnabled !== false ? 'true' : 'false';
+        $('ai-welcome-channel').value = aiState.welcomeChannelId || '';
         $('ai-disabled-channels').value = (aiState.disabledChannels || []).join(', ');
         $('ai-persona').value = aiState.persona || '';
         $('ai-story').value = aiState.serverStory || '';
@@ -1465,6 +1480,8 @@
             model: $('ai-model').value.trim() || 'gemini-flash-lite-latest',
             cooldownSeconds: Number($('ai-cooldown').value),
             ignoreEveryoneHere: $('ai-ignore-everyone').value === 'true',
+            welcomeEnabled: $('ai-welcome-enabled').value === 'true',
+            welcomeChannelId: $('ai-welcome-channel').value.trim(),
             disabledChannels: parseDisabledChannelInput(),
             persona: $('ai-persona').value,
             serverStory: $('ai-story').value,
