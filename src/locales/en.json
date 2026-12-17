@@ -605,5 +605,15 @@
   "help.ess.shop": "Browse weapons, armor, relics & crates.",
   "help.ess.equip": "Equip or unequip weapons and armor.",
   "help.ess.battle": "Fight monsters for large bounties & loot.",
-  "help.ess.coinflip": "Double your coins with a quick 50/50 flip."
+  "help.ess.coinflip": "Double your coins with a quick 50/50 flip.",
+  "help.ai": "🤖 **(ADMIN)** Toggle which channels Luneth AI can reply in (`/ai off`, `/ai on`, `/ai list`).",
+  "ai.noChannel": "❌ Channel not found.",
+  "ai.channelOff": "🔇 Luneth AI is now **DISABLED** in <#{channel}>. It won't reply there (including its threads).",
+  "ai.channelOn": "🔊 Luneth AI is now **ENABLED** in <#{channel}>.",
+  "ai.invalidState": "❌ Choose `on` or `off`.",
+  "ai.globalOn": "🟢 Luneth AI is now **ENABLED** globally on this server.",
+  "ai.globalOff": "🔴 Luneth AI is now **DISABLED** globally on this server.",
+  "ai.noneDisabled": "*No disabled channels — AI replies in any channel when mentioned.*",
+  "ai.listTitle": "🤖 Luneth AI Status & Settings",
+  "ai.listDesc": "**Global Status:** {status}\n**Model:** `{model}` · **Cooldown:** `{cooldown}s` · **Broadcast Guard:** `{guard}`\n\n**Disabled Channels (OFF):**\n{channels}\n\n> 💡 Edit server story, role guide, & AI knowledge from the `/admin` page."
 }

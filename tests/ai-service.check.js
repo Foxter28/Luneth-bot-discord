@@ -1,0 +1,202 @@
+process.env.STREAK_DB_PATH = ':memory:';
+process.env.ADMIN_PASSWORD = 'super-secret-admin-pw';
+delete process.env.TURSO_DATABASE_URL;
+
+const assert = require('node:assert');
+const { ChannelType, PermissionFlagsBits } = require('discord.js');
+const aiService = require('../src/aiService');
+const adminHttp = require('../src/adminHttp');
+const { EventEmitter } = require('events');
+
+function mockReq(method, url, body = null, headers = {}) {
+  const req = new EventEmitter();
+  req.method = method;
+  req.url = url;
+  req.headers = { ...headers };
+  req.socket = { remoteAddress: '127.0.0.1' };
+  req.destroy = () => {};
+  process.nextTick(() => {
+    if (body !== null) req.emit('data', Buffer.from(JSON.stringify(body)));
+    req.emit('end');
+  });
+  return req;
+}
+
+function mockRes() {
+  return {
+    status: 0,
+    headers: {},
+    body: '',
+    writeHead(s, h = {}) { this.status = s; this.headers = h; },
+    end(b = '') { this.body = String(b); },
+  };
+}
+
+(async () => {
+  await new Promise((r) => setTimeout(r, 300));
+  await aiService.loadAiSettings(true);
+
+  const botUser = { id: '999999999999999999' };
+  const client = { user: botUser };
+
+  // Build mock guild with public text, voice, and private staff channels
+  const publicText = {
+    id: '111111111111111111',
+    name: 'general',
+    type: ChannelType.GuildText,
+    topic: 'Obrolan umum',
+    isVoiceBased: () => false,
+    permissionsFor: () => ({ has: () => true }),
+  };
+  const publicVoice = {
+    id: '222222222222222222',
+    name: 'Voice Santai',
+    type: ChannelType.GuildVoice,
+    isVoiceBased: () => true,
+    members: new Map(),
+    permissionsFor: () => ({ has: () => true }),
+  };
+  const staffOnly = {
+    id: '333333333333333333',
+    name: 'staff-rahasia',
+    type: ChannelType.GuildText,
+    isVoiceBased: () => false,
+    permissionsFor: (m) => ({ has: () => Boolean(m?.isAdmin) }),
+  };
+  const updateChannel = {
+    id: '444444444444444444',
+    name: 'update-luneth',
+    type: ChannelType.GuildAnnouncement,
+    isVoiceBased: () => false,
+    permissionsFor: () => ({ has: () => true }),
+  };
+
+  const guild = {
+    id: '1416799484511391754',
+    name: 'Lunera',
+    ownerId: '777777777777777777',
+    memberCount: 150,
+    createdAt: new Date('2024-08-01T00:00:00Z'),
+    channels: { cache: new Map([
+      [publicText.id, publicText],
+      [publicVoice.id, publicVoice],
+      [staffOnly.id, staffOnly],
+      [updateChannel.id, updateChannel],
+    ]) },
+    roles: { cache: new Map([
+      ['1416799484511391754', { id: '1416799484511391754', name: '@everyone', position: 0, managed: false }],
+      ['888888888888888888', { id: '888888888888888888', name: 'Owner', position: 10, managed: false }],
+      ['888888888888888889', { id: '888888888888888889', name: 'Luneth Player', position: 2, managed: false }],
+    ]) },
+  };
+
+  const normalMember = {
+    id: '555555555555555555',
+    displayName: 'Budi',
+    isAdmin: false,
+    permissions: { has: () => false },
+    roles: { highest: { name: 'Luneth Player' } },
+  };
+  const adminMember = {
+    id: '777777777777777777',
+    displayName: 'OwnerChan',
+    isAdmin: true,
+    permissions: { has: (p) => p === PermissionFlagsBits.Administrator },
+    roles: { highest: { name: 'Owner' } },
+  };
+
+  // 1. Context filters out private staff channel for normal members
+  const memberCtx = aiService.buildServerContext(guild, normalMember);
+  assert.ok(memberCtx.channelsText.includes('<#111111111111111111>'));
+  assert.ok(memberCtx.channelsText.includes('<#222222222222222222>'));
+  assert.ok(!memberCtx.channelsText.includes('staff-rahasia'), 'private channel must not leak to regular member');
+
+  // 2. Normal mention in enabled channel passes gate
+  let gate = await aiService.shouldRespondToMessage({
+    guild,
+    channel: publicText,
+    channelId: publicText.id,
+    author: { id: normalMember.id, bot: false },
+    member: normalMember,
+    content: '<@999999999999999999> cara mabar dimana?',
+    mentions: { users: new Map([[botUser.id, botUser]]), roles: new Map(), everyone: false },
+  }, client);
+  assert.strictEqual(gate.ok, true);
+
+  // 3. Channel OFF blocks channel AND its threads
+  await aiService.setChannelDisabled(updateChannel.id, true);
+  gate = await aiService.shouldRespondToMessage({
+    guild,
+    channel: updateChannel,
+    channelId: updateChannel.id,
+    author: { id: normalMember.id, bot: false },
+    member: normalMember,
+    content: '<@999999999999999999> halo',
+    mentions: { users: new Map([[botUser.id, botUser]]), roles: new Map(), everyone: false },
+  }, client);
+  assert.strictEqual(gate.ok, false);
+  assert.strictEqual(gate.reason, 'channel_disabled');
+
+  gate = await aiService.shouldRespondToMessage({
+    guild,
+    channel: { id: '444444444444444499', parentId: updateChannel.id },
+    channelId: '444444444444444499',
+    author: { id: normalMember.id, bot: false },
+    member: normalMember,
+    content: '<@999999999999999999> halo di thread',
+    mentions: { users: new Map([[botUser.id, botUser]]), roles: new Map(), everyone: false },
+  }, client);
+  assert.strictEqual(gate.ok, false);
+  assert.strictEqual(gate.reason, 'channel_disabled');
+
+  // 4. Anti-announcement guard: @everyone or admin role ping stays silent even in enabled channel
+  gate = await aiService.shouldRespondToMessage({
+    guild,
+    channel: publicText,
+    channelId: publicText.id,
+    author: { id: adminMember.id, bot: false },
+    member: adminMember,
+    content: '@everyone Hallo guys, bot <@999999999999999999> update!',
+    mentions: { users: new Map([[botUser.id, botUser]]), roles: new Map(), everyone: true },
+  }, client);
+  assert.strictEqual(gate.ok, false);
+  assert.strictEqual(gate.reason, 'everyone_here_ping');
+
+  // 5. Admin HTTP /api/admin/ai GET & PUT work and persist knowledge
+  const loginRes = mockRes();
+  await adminHttp.handleAdminRequest(
+    mockReq('POST', '/api/admin/login', { password: 'super-secret-admin-pw' }),
+    loginRes,
+    '/api/admin/login'
+  );
+  assert.strictEqual(loginRes.status, 200);
+  const cookie = loginRes.headers['Set-Cookie'].split(';')[0];
+
+  const putRes = mockRes();
+  await adminHttp.handleAdminRequest(
+    mockReq('PUT', '/api/admin/ai', {
+      ai: {
+        enabled: true,
+        serverStory: 'Lunera berdiri tahun 2024 sebagai tempat nongkrong santai.',
+        roleGuide: 'Owner -> Admin -> Member',
+        disabledChannels: [updateChannel.id, publicVoice.id],
+      },
+    }, { cookie }),
+    putRes,
+    '/api/admin/ai'
+  );
+  assert.strictEqual(putRes.status, 200);
+  const saved = JSON.parse(putRes.body).ai;
+  assert.strictEqual(saved.serverStory, 'Lunera berdiri tahun 2024 sebagai tempat nongkrong santai.');
+  assert.ok(saved.disabledChannels.includes(publicVoice.id));
+
+  const sysPrompt = aiService.buildSystemInstruction(guild, normalMember);
+  assert.ok(sysPrompt.includes('Lunera berdiri tahun 2024'));
+  assert.ok(sysPrompt.includes('Owner -> Admin -> Member'));
+
+  console.log('All AI service checks passed ✅');
+  process.exit(0);
+})().catch((err) => {
+  console.error('FAILED:', err);
+  process.exit(1);
+});

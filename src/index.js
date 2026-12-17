@@ -204,20 +204,33 @@ client.once(Events.ClientReady, async (c) => {
   syncBoosters();
   setInterval(syncBoosters, 5 * 60 * 1000);
 
-  // Publish guild member count for the website
-  const { setMemberCount } = require('./guildInfo');
+  // Publish guild member count & channel list for the website /admin panel
+  const { setMemberCount, setGuildChannels } = require('./guildInfo');
   const LUNERA_ID = '1416799484511391754';
   function syncMemberCount() {
-    const g = c.guilds.cache.get(LUNERA_ID);
-    if (g) setMemberCount(g.memberCount);
+    const g = c.guilds.cache.get(LUNERA_ID) || c.guilds.cache.first();
+    if (g) {
+      setMemberCount(g.memberCount);
+      const channels = Array.from(g.channels.cache.values())
+        .filter((ch) => ch && !ch.isThread?.() && ch.type !== 4)
+        .map((ch) => ({
+          id: ch.id,
+          name: ch.name,
+          type: ch.isVoiceBased?.() ? 'voice' : 'text',
+          parentName: ch.parent?.name || '',
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      setGuildChannels(channels);
+    }
   }
   syncMemberCount();
   setInterval(syncMemberCount, 5 * 60 * 1000);
 
   cleanupDepartedMembers();
 
-  // Ensure admin config & locale overrides from DB are applied before cron schedules.
+  // Ensure admin config, locale overrides, & AI settings from DB are loaded.
   await require('./settingsStore').loadOverrides().catch(() => {});
+  await require('./aiService').loadAiSettings().catch(() => {});
 
   // Streak system: real-time WIB date logic (no interval maintenance needed —
   // a missed day is detected lazily on next chat), plus cron reminders.
@@ -540,7 +553,13 @@ client.on(Events.MessageCreate, async (message) => {
   // Always include 'lu' as a fallback prefix if the guild doesn't explicitly ban it, OR wait — if activePrefixes is custom, keep 'lu' only when default. Actually user asked "asalkan dia itu lu lalu sesuai dengan command yang ada itu harus work", so ensure 'lu' and activePrefixes both work seamlessly!
   const candidatePrefixes = [...new Set([...activePrefixes, ...(config.prefixAliases || []), config.prefix])].sort((a, b) => b.length - a.length);
   const matched = matchPrefixCommand(message.content, candidatePrefixes, client.commands);
-  if (!matched) return;
+  if (!matched) {
+    const { handleAiMessage } = require('./aiService');
+    await handleAiMessage(message, client).catch((err) => {
+      console.error('[AI] handleAiMessage error:', err?.message || err);
+    });
+    return;
+  }
 
   const { matchedPrefix, commandName, restArgs, gamblingInfo, command } = matched;
 

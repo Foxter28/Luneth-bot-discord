@@ -605,5 +605,15 @@
   "help.ess.shop": "Jelajahi senjata, armor, relik & peti.",
   "help.ess.equip": "Pasang atau lepas senjata dan armor.",
   "help.ess.battle": "Lawan monster untuk hadiah besar & loot.",
-  "help.ess.coinflip": "Gandakan koin dengan tebakan 50/50 cepat."
+  "help.ess.coinflip": "Gandakan koin dengan tebakan 50/50 cepat.",
+  "help.ai": "🤖 **(ADMIN)** Atur channel mana saja yang boleh atau dimatikan untuk Luneth AI (`/ai off`, `/ai on`, `/ai list`).",
+  "ai.noChannel": "❌ Channel tidak ditemukan.",
+  "ai.channelOff": "🔇 Luneth AI sekarang **DIMATIKAN** di <#{channel}>. Bot tidak akan menyaut di sana (termasuk thread di dalamnya).",
+  "ai.channelOn": "🔊 Luneth AI sekarang **DIAKTIFKAN** di <#{channel}>.",
+  "ai.invalidState": "❌ Pilih `on` atau `off`.",
+  "ai.globalOn": "🟢 Luneth AI sekarang **AKTIF** secara global di server.",
+  "ai.globalOff": "🔴 Luneth AI sekarang **NONAKTIF** secara global di server.",
+  "ai.noneDisabled": "*Belum ada channel yang dimatikan — AI aktif di semua channel saat di-tag.*",
+  "ai.listTitle": "🤖 Status & Pengaturan Luneth AI",
+  "ai.listDesc": "**Status Global:** {status}\n**Model:** `{model}` · **Cooldown:** `{cooldown}s` · **Anti-Pengumuman:** `{guard}`\n\n**Channel yang Dimatikan (OFF):**\n{channels}\n\n> 💡 Edit cerita server, struktur role, & pengetahuan AI lewat halaman `/admin`."
 }

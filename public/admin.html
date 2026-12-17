@@ -347,6 +347,37 @@
     .toast.ok { border-color: rgba(45, 212, 191, 0.6); color: #99f6e4; }
     .toast.err { border-color: rgba(248, 113, 113, 0.6); color: #fecaca; }
     .hidden { display: none !important; }
+    .ch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+    }
+    .ch-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--text);
+      margin: 0;
+    }
+    .ch-chip.is-off {
+      border-color: rgba(248, 113, 113, 0.55);
+      background: rgba(248, 113, 113, 0.1);
+      color: #fecaca;
+    }
+    .ch-chip input { width: auto; margin: 0; }
     .pager {
       display: flex;
       align-items: center;
@@ -413,6 +444,7 @@
         <button class="tab-btn active" data-tab="commands">Info &amp; Bantuan Command (/help)</button>
         <button class="tab-btn" data-tab="config">Pengaturan Nilai &amp; Config</button>
         <button class="tab-btn" data-tab="locales">Semua Teks &amp; Balasan Bot</button>
+        <button class="tab-btn" data-tab="ai">Luneth AI &amp; Knowledge</button>
       </div>
 
       <!-- TAB 1: COMMAND INFO -->
@@ -659,6 +691,93 @@
           </div>
         </div>
       </section>
+
+      <!-- TAB 4: LUNETH AI & KNOWLEDGE -->
+      <section id="tab-ai" class="hidden">
+        <form id="ai-form">
+          <div class="card">
+            <div class="toolbar" style="margin-bottom:0;">
+              <div>
+                <h2>Luneth AI (Gemini) &amp; Pengetahuan Server</h2>
+                <p class="sub" style="margin-bottom:0;">
+                  Atur status AI, channel mana saja yang dimatikan (OFF), cerita sejarah server Lunera, serta penjelasan struktur role dari atas ke bawah.
+                </p>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <span class="badge" id="ai-key-badge">Memeriksa GEMINI_API_KEY…</span>
+                <button type="submit" class="primary" id="btn-ai-save">Simpan Pengaturan AI</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Kontrol &amp; Keamanan AI</h2>
+            <p class="sub">AI hanya menyaut jika di-tag <code>@Luneth</code> atau di-reply pesannya.</p>
+            <div class="grid-2">
+              <div>
+                <label for="ai-enabled">Status AI Global</label>
+                <select id="ai-enabled">
+                  <option value="true">Aktif (ON)</option>
+                  <option value="false">Mati (OFF)</option>
+                </select>
+              </div>
+              <div>
+                <label for="ai-model">Model Gemini</label>
+                <input type="text" id="ai-model" placeholder="gemini-2.5-flash" />
+                <div class="field-hint">Rekomendasi gratis &amp; cepat: <code>gemini-2.5-flash</code></div>
+              </div>
+              <div>
+                <label for="ai-cooldown">Cooldown per Member (detik)</label>
+                <input type="number" min="0" max="300" id="ai-cooldown" />
+              </div>
+              <div>
+                <label for="ai-ignore-everyone">Anti-Nyaut Pengumuman (@everyone / @here / Staff Role Ping)</label>
+                <select id="ai-ignore-everyone">
+                  <option value="true">Aktif — Abaikan broadcast pengumuman</option>
+                  <option value="false">Nonaktif</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Channel yang Dimatikan (AI OFF)</h2>
+            <p class="sub">
+              Centang channel teks atau voice yang ingin dimatikan agar Luneth AI <strong>tidak menyaut</strong> di sana (misal <code>#update-luneth</code> atau <code>#pengumuman</code>). Bisa juga pakai <code>/ai off</code> di Discord.
+            </p>
+            <div id="ai-channel-picker" class="ch-grid hidden"></div>
+            <div style="margin-top:12px;">
+              <label for="ai-disabled-channels">Daftar Channel ID yang Dimatikan (pisahkan koma atau baris baru)</label>
+              <textarea id="ai-disabled-channels" placeholder="Contoh: 1546029883652837476, 1546040608173465680"></textarea>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Pengetahuan Custom Server &amp; Cerita Lunera</h2>
+            <p class="sub">
+              Data live Discord (tanggal server berdiri, daftar channel/voice yang boleh dilihat penanya, jumlah member, dan daftar command) sudah dibaca otomatis. Isi bagian di bawah agar AI paham cerita &amp; aturan khas Lunera.
+            </p>
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div>
+                <label for="ai-persona">Kepribadian &amp; Gaya Bicara Luneth</label>
+                <textarea id="ai-persona" style="min-height:86px;"></textarea>
+              </div>
+              <div>
+                <label for="ai-story">Sejarah &amp; Cerita Berdirinya Server Lunera</label>
+                <textarea id="ai-story" style="min-height:120px;" placeholder="Ceritakan kapan & kenapa Lunera didirikan, siapa pendirinya, visi komunitas, dll…"></textarea>
+              </div>
+              <div>
+                <label for="ai-roles">Penjelasan Struktur Role (Dari Paling Tinggi ke Paling Bawah)</label>
+                <textarea id="ai-roles" style="min-height:120px;" placeholder="Jelaskan urutan role dari Owner/Founder -> Staff/Admin -> Booster/VIP -> Member serta fungsi atau cara mendapatkannya…"></textarea>
+              </div>
+              <div>
+                <label for="ai-faq">Aturan Penting, Info Event, &amp; FAQ Tambahan</label>
+                <textarea id="ai-faq" style="min-height:110px;" placeholder="Info jadwal mabar, cara klaim reward, aturan penting yang sering ditanyakan member baru…"></textarea>
+              </div>
+            </div>
+          </div>
+        </form>
+      </section>
     </main>
   </div>
 
@@ -669,6 +788,8 @@
       const $ = (id) => document.getElementById(id);
 
       let snapshot = null;
+      let aiState = null;
+      let aiChannels = [];
       // Pending locale changes across both tabs: { id: { key: val }, en: { key: val } }
       const pendingLocales = { id: {}, en: {} };
       let locPage = 1;
@@ -1165,11 +1286,83 @@
       }
 
       async function loadApp() {
-        snapshot = await api('/api/admin/settings');
+        const [settingsData, aiData] = await Promise.all([
+          api('/api/admin/settings'),
+          api('/api/admin/ai').catch(() => null),
+        ]);
+        snapshot = settingsData;
+        if (aiData) {
+          aiState = aiData.ai;
+          aiChannels = aiData.channels || [];
+          renderAiTab(aiData.geminiKeyPresent);
+        }
         $('view-login').classList.add('hidden');
         $('view-app').classList.remove('hidden');
         $('btn-logout').classList.remove('hidden');
         renderAllViews();
+      }
+
+      function parseDisabledChannelInput() {
+        return Array.from(new Set(
+          String($('ai-disabled-channels').value || '')
+            .split(/[\s,]+/)
+            .map((s) => s.trim())
+            .filter((s) => /^\d{15,22}$/.test(s))
+        ));
+      }
+
+      function renderAiChannelPicker() {
+        const grid = $('ai-channel-picker');
+        grid.textContent = '';
+        if (!aiChannels.length) {
+          grid.classList.add('hidden');
+          return;
+        }
+        grid.classList.remove('hidden');
+        const offSet = new Set(parseDisabledChannelInput());
+        for (const ch of aiChannels) {
+          const lbl = document.createElement('label');
+          const isOff = offSet.has(ch.id);
+          lbl.className = 'ch-chip' + (isOff ? ' is-off' : '');
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = isOff;
+          cb.addEventListener('change', () => {
+            const next = new Set(parseDisabledChannelInput());
+            if (cb.checked) next.add(ch.id);
+            else next.delete(ch.id);
+            $('ai-disabled-channels').value = Array.from(next).join(', ');
+            lbl.className = 'ch-chip' + (cb.checked ? ' is-off' : '');
+          });
+
+          const txt = document.createElement('span');
+          txt.textContent = (ch.type === 'voice' ? '🔊 ' : '#') + ch.name;
+          txt.title = (ch.parentName ? ch.parentName + ' · ' : '') + 'ID: ' + ch.id;
+
+          lbl.appendChild(cb);
+          lbl.appendChild(txt);
+          grid.appendChild(lbl);
+        }
+      }
+
+      function renderAiTab(geminiKeyPresent) {
+        if (!aiState) return;
+        const keyBadge = $('ai-key-badge');
+        if (geminiKeyPresent !== undefined) {
+          keyBadge.textContent = geminiKeyPresent ? 'GEMINI_API_KEY Aktif' : 'GEMINI_API_KEY Belum Diset';
+          keyBadge.className = 'badge ' + (geminiKeyPresent ? 'custom' : 'admin');
+        }
+        $('ai-enabled').value = aiState.enabled ? 'true' : 'false';
+        $('ai-model').value = aiState.model || 'gemini-2.5-flash';
+        $('ai-cooldown').value = aiState.cooldownSeconds ?? 8;
+        $('ai-ignore-everyone').value = aiState.ignoreEveryoneHere ? 'true' : 'false';
+        $('ai-disabled-channels').value = (aiState.disabledChannels || []).join(', ');
+        $('ai-persona').value = aiState.persona || '';
+        $('ai-story').value = aiState.serverStory || '';
+        $('ai-roles').value = aiState.roleGuide || '';
+        $('ai-faq').value = aiState.extraFaq || '';
+        renderAiChannelPicker();
       }
 
       async function init() {
@@ -1227,7 +1420,39 @@
           $('tab-commands').classList.toggle('hidden', tab !== 'commands');
           $('tab-config').classList.toggle('hidden', tab !== 'config');
           $('tab-locales').classList.toggle('hidden', tab !== 'locales');
+          $('tab-ai').classList.toggle('hidden', tab !== 'ai');
         });
+      });
+
+      $('ai-disabled-channels').addEventListener('input', renderAiChannelPicker);
+
+      $('ai-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        $('btn-ai-save').disabled = true;
+        try {
+          const payload = {
+            enabled: $('ai-enabled').value === 'true',
+            model: $('ai-model').value.trim() || 'gemini-2.5-flash',
+            cooldownSeconds: Number($('ai-cooldown').value),
+            ignoreEveryoneHere: $('ai-ignore-everyone').value === 'true',
+            disabledChannels: parseDisabledChannelInput(),
+            persona: $('ai-persona').value,
+            serverStory: $('ai-story').value,
+            roleGuide: $('ai-roles').value,
+            extraFaq: $('ai-faq').value,
+          };
+          const res = await api('/api/admin/ai', {
+            method: 'PUT',
+            body: JSON.stringify({ ai: payload }),
+          });
+          aiState = res.ai;
+          renderAiTab();
+          showToast('Pengaturan & pengetahuan Luneth AI berhasil disimpan!');
+        } catch (err) {
+          showToast(err.message, 'err');
+        } finally {
+          $('btn-ai-save').disabled = false;
+        }
       });
 
       $('cmd-search').addEventListener('input', renderCommandsTab);

@@ -267,6 +267,34 @@ async function handleAdminRequest(req, res, pathname) {
     }
   }
 
+  // 10. Read Luneth AI settings, Gemini key status & cached server channels
+  if (pathname === '/api/admin/ai' && req.method === 'GET') {
+    try {
+      const aiService = require('./aiService');
+      const { getGuildChannels } = require('./guildInfo');
+      await aiService.loadAiSettings();
+      return sendJson(res, 200, {
+        ai: aiService.getAiSettings(),
+        geminiKeyPresent: Boolean(String(process.env.GEMINI_API_KEY || '').trim()),
+        channels: getGuildChannels(),
+      }), true;
+    } catch (err) {
+      return sendJson(res, 500, { error: err.message }), true;
+    }
+  }
+
+  // 11. Save Luneth AI settings & knowledge base
+  if (pathname === '/api/admin/ai' && req.method === 'PUT') {
+    try {
+      const body = await readJsonBody(req);
+      const aiService = require('./aiService');
+      const saved = await aiService.saveAiSettings(body?.ai || body);
+      return sendJson(res, 200, { ok: true, ai: saved }), true;
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message }), true;
+    }
+  }
+
   return sendJson(res, 404, { error: 'Admin endpoint not found' }), true;
 }
 
