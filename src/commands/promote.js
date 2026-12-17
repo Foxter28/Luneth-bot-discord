@@ -81,13 +81,7 @@ module.exports = {
     const targetChannel =
       (interaction.options?.getChannel ? interaction.options.getChannel('channel') : null) || interaction.channel;
     const customMsg = interaction.options?.getString ? interaction.options.getString('message') : null;
-
-    const embed = new EmbedBuilder()
-      .setColor(0x5865f2)
-      .setTitle(T(uid, 'promote.panelTitle'))
-      .setDescription(customMsg || T(uid, 'promote.panelDefaultDesc'))
-      .setFooter({ text: T(uid, 'promote.panelFooter') })
-      .setTimestamp();
+    const messageContent = customMsg || T(uid, 'promote.panelDefaultDesc');
 
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
@@ -101,9 +95,9 @@ module.exports = {
     );
 
     if (targetChannel.id === interaction.channelId) {
-      await interaction.reply({ embeds: [embed], components: [row] });
+      await interaction.reply({ content: messageContent, components: [row] });
     } else {
-      await targetChannel.send({ embeds: [embed], components: [row] });
+      await targetChannel.send({ content: messageContent, components: [row] });
       await interaction.reply({ content: T(uid, 'promote.panelSent', { channel: targetChannel.id }), flags: 64 });
     }
   },
