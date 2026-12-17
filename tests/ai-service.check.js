@@ -265,6 +265,66 @@ function mockRes() {
   assert.strictEqual(day2.date, '2026-12-18');
   assert.strictEqual(day2.limit, 0);
 
+  // 8. Recent channel context + organic chime-in eligibility
+  const mockChannelWithHistory = {
+    ...publicText,
+    guild,
+    messages: {
+      fetch: async () => new Map([
+        ['m3', { id: 'm3', content: 'pesan sekarang', createdTimestamp: 300, author: { id: 'u1', bot: false, username: 'Ayu' } }],
+        ['m1', { id: 'm1', content: 'kalian main apa?', createdTimestamp: 100, author: { id: 'u1', bot: false, username: 'Ayu' } }],
+        ['m_bot', { id: 'm_bot', content: 'ignored bot', createdTimestamp: 150, author: { id: 'other_bot', bot: true, username: 'Other' } }],
+        ['m2', { id: 'm2', content: 'lagi main lunethle nih', createdTimestamp: 200, author: { id: 'u2', bot: false, username: 'Budi' } }],
+      ]),
+    },
+  };
+  const recent = await aiService.fetchRecentChannelContext(mockChannelWithHistory, botUser.id, 'm3', 15);
+  assert.deepStrictEqual(recent, ['Ayu: kalian main apa?', 'Budi: lagi main lunethle nih']);
+
+  assert.strictEqual(aiService.isChimeChannelAllowed({ ...publicText, guild }, saved), true);
+  assert.strictEqual(aiService.isChimeChannelAllowed({ ...updateChannel, guild }, saved), false);
+  assert.strictEqual(aiService.isChimeChannelAllowed({ id: '777777777777777777', name: 'ticket-001', guild }, saved), false);
+  assert.strictEqual(
+    aiService.isChimeChannelAllowed({ ...publicText, guild }, { ...saved, chimeChannelMode: 'whitelist', chimeChannels: ['888888888888888888'] }),
+    false
+  );
+  assert.strictEqual(
+    aiService.isChimeChannelAllowed({ ...publicText, guild }, { ...saved, chimeChannelMode: 'whitelist', chimeChannels: [publicText.id] }),
+    true
+  );
+
+  const activeStats = { msgCount: 5, authors: new Set(['u1', 'u2']), lastChimeAt: 0 };
+  assert.strictEqual(aiService.evaluateChimeEligibility({ stats: activeStats, dailyCount: 8, dailyLimit: 8 }).reason, 'daily_limit');
+  assert.strictEqual(
+    aiService.evaluateChimeEligibility({ stats: activeStats, lastGlobalAt: 1000, cooldownMinutes: 15, now: 2000 }).reason,
+    'global_cooldown'
+  );
+  assert.strictEqual(
+    aiService.evaluateChimeEligibility({ stats: { msgCount: 2, authors: new Set(['u1', 'u2']), lastChimeAt: 0 }, now: 10_000_000 }).reason,
+    'not_active_enough'
+  );
+  assert.strictEqual(
+    aiService.evaluateChimeEligibility({ stats: activeStats, now: 10_000_000, randomFn: () => 0.9 }).reason,
+    'random_skip'
+  );
+  assert.strictEqual(
+    aiService.evaluateChimeEligibility({ stats: activeStats, now: 10_000_000, randomFn: () => 0.05 }).allowed,
+    true
+  );
+
+  // 9. Sanitize malformed emote tags (<:-p>), unknown emote IDs, and em-dashes (—)
+  const guildWithEmote = {
+    ...guildWithSticker,
+    emojis: { cache: new Map([['111122223333444455', { id: '111122223333444455', name: 'luneth' }]]) },
+  };
+  const p4 = aiService.parseAiReplyParts(
+    'iya — bener banget <:-p> <:fake:999999999999999999> <:luneth:111122223333444455>',
+    guildWithEmote
+  );
+  assert.strictEqual(p4.cleanText, 'iya, bener banget <:luneth:111122223333444455>');
+  assert.ok(!p4.cleanText.includes('—'));
+  assert.ok(!p4.cleanText.includes('<:-p>'));
+
   console.log('All AI service checks passed ✅');
   process.exit(0);
 })().catch((err) => {

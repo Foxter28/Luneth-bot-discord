@@ -752,6 +752,35 @@
                 <input type="text" id="ai-welcome-channel" placeholder="Kosongkan = otomatis pilih #general / system channel" />
                 <div class="field-hint">Jika diisi, AI hanya menyapa di channel tersebut (selama channel tidak masuk daftar OFF).</div>
               </div>
+              <div>
+                <label for="ai-chime-enabled">Nimbrung Otomatis di Chat (Tanpa Di-tag)</label>
+                <select id="ai-chime-enabled">
+                  <option value="true">Aktif — Ikut nimbrung sesekali jika obrolan ramai</option>
+                  <option value="false">Mati (OFF)</option>
+                </select>
+                <div class="field-hint">Membaca 10–15 chat terakhir agar nyambung &amp; otomatis diam di channel sensitif/OFF.</div>
+              </div>
+              <div>
+                <label for="ai-chime-mode">Mode Channel Nimbrung</label>
+                <select id="ai-chime-mode">
+                  <option value="all">Semua channel aktif (kecuali daftar OFF &amp; staff/ticket)</option>
+                  <option value="whitelist">Hanya Channel ID tertentu di bawah</option>
+                </select>
+              </div>
+              <div>
+                <label for="ai-chime-cooldown">Cooldown Global Nimbrung (menit)</label>
+                <input type="number" min="5" max="120" id="ai-chime-cooldown" />
+                <div class="field-hint">Jeda minimal antar nimbrung di seluruh server (rekomendasi: 15–30 menit).</div>
+              </div>
+              <div>
+                <label for="ai-chime-daily">Batas Maksimal Nimbrung per Hari (WIB)</label>
+                <input type="number" min="0" max="30" id="ai-chime-daily" />
+                <div class="field-hint">Melindungi kuota Gemini Free agar tetap aman untuk @Luneth mention.</div>
+              </div>
+            </div>
+            <div style="margin-top:12px;">
+              <label for="ai-chime-channels">Channel ID Khusus Nimbrung (jika Mode = Hanya Channel ID tertentu, pisahkan koma)</label>
+              <input type="text" id="ai-chime-channels" placeholder="Contoh: 1546029883652837476" />
             </div>
           </div>
 
@@ -1379,6 +1408,11 @@
         $('ai-ignore-everyone').value = aiState.ignoreEveryoneHere ? 'true' : 'false';
         $('ai-welcome-enabled').value = aiState.welcomeEnabled !== false ? 'true' : 'false';
         $('ai-welcome-channel').value = aiState.welcomeChannelId || '';
+        $('ai-chime-enabled').value = aiState.chimeEnabled !== false ? 'true' : 'false';
+        $('ai-chime-mode').value = aiState.chimeChannelMode === 'whitelist' ? 'whitelist' : 'all';
+        $('ai-chime-cooldown').value = aiState.chimeCooldownMinutes ?? 15;
+        $('ai-chime-daily').value = aiState.chimeDailyLimit ?? 8;
+        $('ai-chime-channels').value = (aiState.chimeChannels || []).join(', ');
         $('ai-disabled-channels').value = (aiState.disabledChannels || []).join(', ');
         $('ai-persona').value = aiState.persona || '';
         $('ai-story').value = aiState.serverStory || '';
@@ -1482,6 +1516,14 @@
             ignoreEveryoneHere: $('ai-ignore-everyone').value === 'true',
             welcomeEnabled: $('ai-welcome-enabled').value === 'true',
             welcomeChannelId: $('ai-welcome-channel').value.trim(),
+            chimeEnabled: $('ai-chime-enabled').value === 'true',
+            chimeChannelMode: $('ai-chime-mode').value,
+            chimeCooldownMinutes: Number($('ai-chime-cooldown').value),
+            chimeDailyLimit: Number($('ai-chime-daily').value),
+            chimeChannels: ($('ai-chime-channels').value || '')
+              .split(/[\s,]+/)
+              .map((s) => s.trim())
+              .filter((s) => /^\d{15,22}$/.test(s)),
             disabledChannels: parseDisabledChannelInput(),
             persona: $('ai-persona').value,
             serverStory: $('ai-story').value,

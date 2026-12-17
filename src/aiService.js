@@ -18,8 +18,13 @@ const { wibDateStr } = require('./streakService');
 
 const AI_SETTING_KEY = 'ai_settings';
 const AI_WELCOME_STATE_KEY = 'ai_welcome_state';
+const AI_CHIME_STATE_KEY = 'ai_chime_state';
 const WELCOME_DAILY_POOL = [0, 1, 1, 2]; // 25% quiet day (0), 50% 1 greet, 25% 2 greets
 const WELCOME_MIN_GAP_MS = 2 * 60 * 60 * 1000;
+const CHIME_MIN_NEW_MESSAGES = 5;
+const CHIME_MIN_DISTINCT_AUTHORS = 2;
+const CHIME_RANDOM_CHANCE = 0.18;
+const SENSITIVE_CHIME_CHANNEL_RE = /ticket|staff|mod|admin|log|audit|confess|rules|announce|pengumuman|update|bot-spam|command/i;
 
 const DEFAULT_AI_SETTINGS = {
   enabled: true,
@@ -28,6 +33,11 @@ const DEFAULT_AI_SETTINGS = {
   ignoreEveryoneHere: true,
   welcomeEnabled: true,
   welcomeChannelId: '',
+  chimeEnabled: true,
+  chimeChannelMode: 'all', // 'all' (except disabled/sensitive) | 'whitelist'
+  chimeChannels: [],
+  chimeCooldownMinutes: 15,
+  chimeDailyLimit: 8,
   disabledChannels: [], // channel IDs where AI stays silent
   persona:
     'Kamu adalah Luneth, asisten AI resmi server Discord Lunera. Gaya bicaramu ramah, santai, sopan, dan membantu. Jawab dalam bahasa yang sama dengan penanya (Indonesia atau English) secara ringkas dan jelas.',
@@ -64,6 +74,24 @@ function sanitizeAiSettings(raw) {
   const wc = String(raw.welcomeChannelId || '').trim();
   if (!wc || /^\d{15,22}$/.test(wc)) {
     base.welcomeChannelId = wc;
+  }
+
+  if (typeof raw.chimeEnabled === 'boolean') base.chimeEnabled = raw.chimeEnabled;
+  if (raw.chimeChannelMode === 'all' || raw.chimeChannelMode === 'whitelist') {
+    base.chimeChannelMode = raw.chimeChannelMode;
+  }
+  if (Array.isArray(raw.chimeChannels)) {
+    base.chimeChannels = [...new Set(
+      raw.chimeChannels.map((id) => String(id || '').trim()).filter((id) => /^\d{15,22}$/.test(id))
+    )];
+  }
+  const chimeCd = Number(raw.chimeCooldownMinutes);
+  if (Number.isFinite(chimeCd) && chimeCd >= 5 && chimeCd <= 120) {
+    base.chimeCooldownMinutes = Math.round(chimeCd);
+  }
+  const chimeLim = Number(raw.chimeDailyLimit);
+  if (Number.isFinite(chimeLim) && chimeLim >= 0 && chimeLim <= 30) {
+    base.chimeDailyLimit = Math.round(chimeLim);
   }
 
   const model = String(raw.model || '').trim();
@@ -108,7 +136,11 @@ async function loadAiSettings(force = false) {
 }
 
 function getAiSettings() {
-  return { ...aiSettings, disabledChannels: [...aiSettings.disabledChannels] };
+  return {
+    ...aiSettings,
+    disabledChannels: [...aiSettings.disabledChannels],
+    chimeChannels: [...(aiSettings.chimeChannels || [])],
+  };
 }
 
 async function saveAiSettings(patch) {
@@ -282,7 +314,8 @@ function buildSystemInstruction(guild, member) {
     '3. Jika kamu tidak tahu jawaban pastinya, bilang saja jujur dengan santai (atau sarankan tanya ke staff kalau memang soal teknis server).',
     '4. Jawaban ringkas dan enak dibaca di chat Discord (maksimal ~1500 karakter).',
     '5. DILARANG memakai emoji standar/bawaan HP/Windows (seperti 😂, 😊, 🔥, 🌙, 👍, 🎉, dll.) dan JANGAN mengirim link GIF. Jika benar-benar butuh ekspresi, gunakan HANYA Custom Emote Server atau Stiker Server dari daftar di bawah.',
-    '6. JANGAN sering memakai stiker atau custom emote! Sebagian besar balasanmu (~80%+) cukup teks biasa saja tanpa emote dan tanpa stiker agar tidak terasa seperti spam. Pakai stiker atau custom emote HANYA sesekali saat momennya sangat pas (misal menertawakan candaan lucu atau reaksi kaget), dan maksimal 1 stiker ATAU 1 custom emote saja (jangan dua-duanya sekaligus). Untuk stiker, tulis persis [STICKER:ID_STIKER] di baris paling awal sebelum teks balasanmu.',
+    '6. JANGAN sering memakai stiker atau custom emote! Sebagian besar balasanmu (~80%+) cukup teks biasa saja tanpa emote dan tanpa stiker agar tidak terasa seperti spam. Pakai stiker atau custom emote HANYA sesekali saat momennya sangat pas (misal menertawakan candaan lucu atau reaksi kaget), dan maksimal 1 stiker ATAU 1 custom emote saja (jangan dua-duanya sekaligus). Untuk stiker, tulis persis [STICKER:ID_STIKER] di baris paling awal sebelum teks balasanmu. Untuk custom emote, salin PERSIS format <:nama:ID> atau <a:nama:ID> dari daftar di bawah (jangan pernah menulis <:-p> atau tag emote tanpa ID).',
+    '7. DILARANG memakai tanda baca em-dash (—). Gunakan koma (,), titik (.), atau tanda hubung biasa (-) saja biar obrolan terasa seperti ketikan manusia biasa.',
     '',
     '=== INFO SERVER OTOMATIS ===',
     `Nama Server: ${guild.name}`,
@@ -438,16 +471,62 @@ function parseAiReplyParts(rawText, guild) {
     }
   }
 
-  let cleanText = text.replace(/\[STICKER:(\d{15,22})\]/gi, '').trim();
+  let cleanText = text.replace(/\[STICKER:(\d{15,22})\]/gi, '');
+  // Strip malformed custom emote tags without IDs (e.g. <:-p>, <:ngakak>)
+  cleanText = cleanText.replace(/<a?:[^:\s>]+>/gi, '');
+  // Strip hallucinated custom emote tags whose ID does not exist in this guild
+  cleanText = cleanText.replace(/<(a?):([^:\s>]+):(\d{15,22})>/gi, (full, anim, name, id) => {
+    if (guild?.emojis?.cache && !guild.emojis.cache.has(id)) return '';
+    return `<${anim}:${name}:${id}>`;
+  });
+  // Replace em-dash (—) with natural punctuation so replies don't look AI-generated
+  cleanText = cleanText
+    .replace(/^\s*—\s*/gm, '- ')
+    .replace(/\s*—\s*/g, ', ')
+    .replace(/,\s*,+/g, ',')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+
   if (cleanText.length > 1950) {
     cleanText = cleanText.slice(0, 1945) + '…';
   }
   return { stickerId, stickerFirst, cleanText };
 }
 
+async function fetchRecentChannelContext(channel, botUserId, excludeMessageId, limit = 15) {
+  if (!channel?.messages || typeof channel.messages.fetch !== 'function') return [];
+  try {
+    const fetched = await channel.messages.fetch({ limit });
+    if (!fetched || typeof fetched.values !== 'function') return [];
+    const items = Array.from(fetched.values())
+      .filter((m) => m && m.id !== excludeMessageId)
+      .filter((m) => {
+        if (!m.content || !String(m.content).trim()) return false;
+        if (m.author?.bot && m.author.id !== botUserId) return false;
+        return true;
+      })
+      .sort((a, b) => (a.createdTimestamp || 0) - (b.createdTimestamp || 0));
+
+    return items.slice(-12).map((m) => {
+      const name = m.author?.id === botUserId
+        ? 'Luneth'
+        : (m.member?.displayName || m.author?.username || 'Member');
+      const text = String(m.content).replace(/\s+/g, ' ').trim().slice(0, 260);
+      return `${name}: ${text}`;
+    });
+  } catch {
+    return [];
+  }
+}
+
 async function handleAiMessage(message, client) {
   const gate = await shouldRespondToMessage(message, client);
-  if (!gate.ok) return false;
+  if (!gate.ok) {
+    if (gate.reason === 'not_triggered') {
+      return maybeChimeIn(message, client);
+    }
+    return false;
+  }
 
   const cleanPrompt = String(message.content || '')
     .replace(new RegExp(`<@!?${client.user.id}>`, 'g'), '')
@@ -465,16 +544,24 @@ async function handleAiMessage(message, client) {
   userCooldowns.set(message.author.id, Date.now());
   await message.channel.sendTyping?.().catch(() => {});
 
+  const recentLines = await fetchRecentChannelContext(message.channel, client.user.id, message.id, 15);
   const contents = [];
+  if (recentLines.length) {
+    contents.push({
+      role: 'user',
+      parts: [{ text: `Konteks obrolan terbaru di channel ini:\n${recentLines.join('\n')}` }],
+    });
+  }
   if (gate.repliedMsg?.content) {
     contents.push({
       role: 'model',
       parts: [{ text: gate.repliedMsg.content.slice(0, 1000) }],
     });
   }
+  const senderLabel = message.member?.displayName || message.author?.username || 'Member';
   contents.push({
     role: 'user',
-    parts: [{ text: cleanPrompt || 'Halo Luneth!' }],
+    parts: [{ text: `${senderLabel}: ${cleanPrompt || 'Halo Luneth!'}` }],
   });
 
   try {
@@ -535,8 +622,8 @@ async function handleAiMessage(message, client) {
     console.error('[AI] Gemini error:', err.message);
     const isQuota = /quota|rate|429|RESOURCE_EXHAUSTED/i.test(err.message);
     const fallback = isQuota
-      ? '⏳ Kuota AI Luneth lagi penuh sebentar, coba tanya lagi beberapa saat ya!'
-      : '⚠️ Maaf, Luneth AI lagi mengalami gangguan koneksi sebentar. Coba lagi nanti ya!';
+      ? 'Maaf ya, Luneth lagi istirahat sebentar karena kuotanya lagi penuh. Coba tag aku lagi nanti ya!'
+      : 'Maaf ya, Luneth lagi agak gangguan nih jadi belum bisa jawab dulu. Coba lagi beberapa saat ya!';
     await message.reply({ content: fallback, allowedMentions: { repliedUser: true, parse: [] } }).catch(() => {});
     return true;
   }
@@ -699,10 +786,169 @@ async function maybeGreetNewMember(member, client, options = {}) {
   }
 }
 
+// --- ORGANIC CHANNEL CHIME-IN (NIMBRUNG) ---
+const chimeChannelStats = new Map(); // channelId -> { msgCount, authors: Set<string>, lastChimeAt }
+let lastGlobalChimeAt = 0;
+
+function isChimeChannelAllowed(channel, settings = aiSettings) {
+  if (!channel || !channel.guild) return false;
+  if (isChannelDisabled(channel)) return false;
+  if (settings.chimeChannelMode === 'whitelist') {
+    const allowedSet = new Set(settings.chimeChannels || []);
+    return allowedSet.has(channel.id) || (channel.parentId ? allowedSet.has(channel.parentId) : false);
+  }
+  const chName = String(channel.name || '');
+  if (SENSITIVE_CHIME_CHANNEL_RE.test(chName)) return false;
+  return true;
+}
+
+async function loadChimeState(todayWib = wibDateStr()) {
+  const raw = await db.getSetting(AI_CHIME_STATE_KEY, null).catch(() => null);
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (isPlainObj(parsed) && parsed.date === todayWib) {
+        return {
+          date: todayWib,
+          count: Number.isInteger(parsed.count) && parsed.count >= 0 ? parsed.count : 0,
+        };
+      }
+    } catch {
+      // fall through to reset
+    }
+  }
+  return { date: todayWib, count: 0 };
+}
+
+async function saveChimeState(state) {
+  await db.setSetting(AI_CHIME_STATE_KEY, JSON.stringify(state));
+}
+
+function evaluateChimeEligibility({
+  stats,
+  dailyCount = 0,
+  dailyLimit = 8,
+  lastGlobalAt = 0,
+  cooldownMinutes = 15,
+  now = Date.now(),
+  randomFn = Math.random,
+} = {}) {
+  if (dailyLimit <= 0 || dailyCount >= dailyLimit) return { allowed: false, reason: 'daily_limit' };
+  const globalCdMs = Math.max(5, cooldownMinutes) * 60 * 1000;
+  if (lastGlobalAt > 0 && now - lastGlobalAt < globalCdMs) {
+    return { allowed: false, reason: 'global_cooldown' };
+  }
+  const channelCdMs = Math.max(20, cooldownMinutes) * 60 * 1000;
+  if (stats?.lastChimeAt > 0 && now - stats.lastChimeAt < channelCdMs) {
+    return { allowed: false, reason: 'channel_cooldown' };
+  }
+  if (!stats || stats.msgCount < CHIME_MIN_NEW_MESSAGES || (stats.authors?.size || 0) < CHIME_MIN_DISTINCT_AUTHORS) {
+    return { allowed: false, reason: 'not_active_enough' };
+  }
+  if (randomFn() > CHIME_RANDOM_CHANCE) {
+    return { allowed: false, reason: 'random_skip' };
+  }
+  return { allowed: true, reason: 'ok' };
+}
+
+async function maybeChimeIn(message, client, options = {}) {
+  try {
+    if (!message || !message.guild || message.author?.bot) return false;
+    if (!client?.user) return false;
+    if (!String(message.content || '').trim()) return false;
+
+    await loadAiSettings();
+    if (!aiSettings.enabled || !aiSettings.chimeEnabled) return false;
+    if (!String(process.env.GEMINI_API_KEY || '').trim()) return false;
+    if (!isChimeChannelAllowed(message.channel, aiSettings)) return false;
+
+    // Ignore announcements / mass pings
+    if (aiSettings.ignoreEveryoneHere) {
+      if (message.mentions?.everyone) return false;
+      const isStaff = Boolean(
+        message.member?.permissions?.has(PermissionFlagsBits.Administrator) ||
+        message.guild.ownerId === message.author.id
+      );
+      if (isStaff && (message.mentions?.roles?.size || 0) > 0) return false;
+    }
+
+    const chId = message.channel.id;
+    const stats = chimeChannelStats.get(chId) || { msgCount: 0, authors: new Set(), lastChimeAt: 0 };
+    stats.msgCount += 1;
+    stats.authors.add(message.author.id);
+    chimeChannelStats.set(chId, stats);
+
+    const now = options.now ?? Date.now();
+    const todayWib = options.todayWib ?? wibDateStr(now);
+    const randomFn = options.randomFn ?? Math.random;
+    const dailyState = await loadChimeState(todayWib);
+
+    const check = evaluateChimeEligibility({
+      stats,
+      dailyCount: dailyState.count,
+      dailyLimit: aiSettings.chimeDailyLimit,
+      lastGlobalAt: options.lastGlobalAt ?? lastGlobalChimeAt,
+      cooldownMinutes: aiSettings.chimeCooldownMinutes,
+      now,
+      randomFn,
+    });
+    if (!check.allowed) return false;
+
+    // Reset channel activity window and reserve cooldown immediately so rapid messages don't double-trigger
+    stats.msgCount = 0;
+    stats.authors.clear();
+    stats.lastChimeAt = now;
+    lastGlobalChimeAt = now;
+
+    const delayMs = options.delayMs ?? (3000 + Math.floor(randomFn() * 4500));
+    if (delayMs > 0) {
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+
+    const recentLines = await fetchRecentChannelContext(message.channel, client.user.id, null, 15);
+    if (recentLines.length < 2) return false;
+
+    const sys = buildSystemInstruction(message.guild, message.member);
+    const prompt =
+      `Berikut obrolan terbaru di channel #${message.channel.name || 'chat'}:\n` +
+      `${recentLines.join('\n')}\n\n` +
+      `Kamu ingin ikut nimbrung singkat seperti member biasa (1-2 kalimat santai saja, nyambung dengan topik di atas, tanpa @ping orang dan tanpa emoji HP/Windows atau GIF). ` +
+      `PENTING: Jika topiknya serius, sensitif, curhat berat, atau staff sedang membahas masalah penting sehingga tidak pantas disela, balas PERSIS dengan [SKIP] saja tanpa teks lain.`;
+
+    const rawReply = await callGeminiApi(sys, [{ role: 'user', parts: [{ text: prompt }] }]);
+    if (!rawReply || /^\s*\[?SKIP\]?\s*$/i.test(rawReply)) return false;
+
+    const { stickerId, stickerFirst, cleanText } = parseAiReplyParts(rawReply, message.guild);
+    if (!cleanText && !stickerId) return false;
+
+    dailyState.count += 1;
+    await saveChimeState(dailyState);
+
+    if (stickerId && stickerFirst && cleanText) {
+      await message.channel.send({ stickers: [stickerId], allowedMentions: { parse: [] } }).catch(() => {});
+      await new Promise((r) => setTimeout(r, 450));
+      await message.channel.send({ content: cleanText, allowedMentions: { parse: [] } });
+      return true;
+    }
+
+    const payload = { allowedMentions: { parse: [] } };
+    if (cleanText) payload.content = cleanText;
+    if (stickerId) payload.stickers = [stickerId];
+    await message.channel.send(payload);
+    return true;
+  } catch {
+    // Silent on chime-in failure so organic chat never gets interrupted by error messages
+    return false;
+  }
+}
+
 module.exports = {
   DEFAULT_AI_SETTINGS,
   WELCOME_DAILY_POOL,
   WELCOME_MIN_GAP_MS,
+  CHIME_MIN_NEW_MESSAGES,
+  CHIME_MIN_DISTINCT_AUTHORS,
+  CHIME_RANDOM_CHANCE,
   loadAiSettings,
   getAiSettings,
   saveAiSettings,
@@ -711,6 +957,7 @@ module.exports = {
   shouldRespondToMessage,
   buildServerContext,
   buildSystemInstruction,
+  fetchRecentChannelContext,
   handleAiMessage,
   parseAiReplyParts,
   pickDailyWelcomeLimit,
@@ -718,6 +965,9 @@ module.exports = {
   evaluateWelcomeEligibility,
   resolveWelcomeChannel,
   maybeGreetNewMember,
+  isChimeChannelAllowed,
+  evaluateChimeEligibility,
+  maybeChimeIn,
   testGeminiConnection,
   getLastAiError,
 };
