@@ -267,6 +267,20 @@ function buildSystemInstruction(guild, member) {
   return parts.join('\n');
 }
 
+async function listSupportedModels(apiKey) {
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !Array.isArray(data.models)) return [];
+    return data.models
+      .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map((m) => String(m.name || '').replace(/^models\//, ''))
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
 async function callGeminiApi(systemInstruction, contents) {
   const apiKey = String(process.env.GEMINI_API_KEY || '').trim().replace(/^['"]|['"]$/g, '');
   if (!apiKey) {
@@ -274,10 +288,10 @@ async function callGeminiApi(systemInstruction, contents) {
   }
 
   const primaryModel = aiSettings.model || 'gemini-2.5-flash';
-  const fallbacks = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+  const fallbacks = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
   const modelsToTry = [...new Set([primaryModel, ...fallbacks])];
 
-  let lastErr = null;
+  const errors = [];
   for (const model of modelsToTry) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const generationConfig = {
@@ -311,27 +325,37 @@ async function callGeminiApi(systemInstruction, contents) {
         return text;
       }
       const finishReason = data?.candidates?.[0]?.finishReason || 'UNKNOWN';
-      lastErr = new Error(`Gemini (${model}) mengembalikan respons kosong (${finishReason}).`);
+      errors.push(`[${model}] respons kosong (${finishReason})`);
       continue;
     }
 
     const msg = data?.error?.message || `HTTP ${res.status}`;
-    lastErr = new Error(`[${model}] ${msg}`);
+    errors.push(`[${model}] ${msg}`);
     // Invalid API key / permission error won't be fixed by trying another model.
     if (res.status === 401 || res.status === 403) break;
   }
 
-  lastAiError = lastErr ? { message: lastErr.message, at: Date.now() } : null;
-  throw lastErr || new Error('Gagal menghubungi Gemini API.');
+  const combined = errors.join(' | ');
+  lastAiError = { message: combined, at: Date.now() };
+  throw new Error(combined || 'Gagal menghubungi Gemini API.');
 }
 
 async function testGeminiConnection() {
   await loadAiSettings();
-  const reply = await callGeminiApi(
-    'Kamu adalah Luneth AI. Jawab 1 kalimat singkat dalam Bahasa Indonesia.',
-    [{ role: 'user', parts: [{ text: 'Tes koneksi, apakah kamu aktif?' }] }]
-  );
-  return { ok: true, model: aiSettings.model, reply };
+  const apiKey = String(process.env.GEMINI_API_KEY || '').trim().replace(/^['"]|['"]$/g, '');
+  try {
+    const reply = await callGeminiApi(
+      'Kamu adalah Luneth AI. Jawab 1 kalimat singkat dalam Bahasa Indonesia.',
+      [{ role: 'user', parts: [{ text: 'Tes koneksi, apakah kamu aktif?' }] }]
+    );
+    return { ok: true, model: aiSettings.model, reply };
+  } catch (err) {
+    const avail = apiKey ? await listSupportedModels(apiKey) : [];
+    const hint = avail.length
+      ? `\n\nModel yang tersedia di API key kamu: ${avail.slice(0, 12).join(', ')}`
+      : '';
+    throw new Error(err.message + hint);
+  }
 }
 
 function getLastAiError() {
