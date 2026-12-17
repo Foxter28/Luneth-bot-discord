@@ -216,6 +216,9 @@ client.once(Events.ClientReady, async (c) => {
 
   cleanupDepartedMembers();
 
+  // Ensure admin config & locale overrides from DB are applied before cron schedules.
+  await require('./settingsStore').loadOverrides().catch(() => {});
+
   // Streak system: real-time WIB date logic (no interval maintenance needed —
   // a missed day is detected lazily on next chat), plus cron reminders.
   const cron = require('node-cron');

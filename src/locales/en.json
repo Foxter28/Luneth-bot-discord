@@ -437,7 +437,6 @@
   "giveaway.ended": "Ended",
   "giveaway.endedTitle": "🎉 GIVEAWAY ENDED",
   "giveaway.cancelledTitle": "🎉 GIVEAWAY CANCELLED",
-
   "streak.checkNoRecord": "❌ You don't have a streak record yet. Just chat in any channel to start your streak right away! 🔥",
   "streak.statusExpired": "🥀 Your streak of **{days} day(s)** has **expired** because you missed a full day.\n💬 Use `/restore streak` or click the restore button in your reminder to bring it back for **{cost} {coin}**.",
   "streak.statusActiveToday": "🔥 **Your streak is active!** You checked in today with **{days} day(s)** in a row. Keep it going!",

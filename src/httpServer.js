@@ -166,6 +166,13 @@ const server = http.createServer(async (req, res) => {
     pathname = '/' + pathname.slice('/activity'.length);
   }
 
+  // --- Standalone Admin Settings page & API (/admin, /api/admin/*) ---
+  if (pathname === '/admin' || pathname === '/admin/' || pathname === '/admin.html' || pathname.startsWith('/api/admin/')) {
+    const { handleAdminRequest } = require('./adminHttp');
+    const handled = await handleAdminRequest(req, res, pathname === '/admin.html' ? '/admin' : pathname);
+    if (handled) return;
+  }
+
   // --- Activity: SDK ES module bundle (same-origin, zero external CDN) ---
   if (pathname.startsWith('/activity/sdk/') || pathname.startsWith('/sdk/')) {
     const rel = pathname.startsWith('/activity/sdk/')
@@ -528,7 +535,13 @@ const server = http.createServer(async (req, res) => {
   return serveFile(res, fullStaticPath);
 });
 
-function startHttpServer() {
+async function startHttpServer() {
+  try {
+    const { loadOverrides } = require('./settingsStore');
+    await loadOverrides();
+  } catch (err) {
+    console.warn('⚠️ Failed to load runtime settings overrides at startup:', err.message);
+  }
   return new Promise((resolve) => {
     server.listen(PORT, '0.0.0.0', () => {
       console.log(`🌐 Lunera page running at http://0.0.0.0:${PORT}`);

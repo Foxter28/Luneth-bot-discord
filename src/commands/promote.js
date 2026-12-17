@@ -12,6 +12,7 @@ const { tSync: T } = require('../i18n');
 
 const LIST_BTN_ID = 'promote_list_btn';
 const RANDOM_BTN_ID = 'promote_random_btn';
+const DEFAULT_EXPIRE_MS = 2 * 60 * 60 * 1000; // 2 jam
 
 // Helper: ambil semua voice channel yang ada user manusianya (bukan bot)
 async function getActiveVoiceChannels(guild) {
@@ -63,6 +64,14 @@ module.exports = {
             .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
             .setRequired(false)
         )
+        .addIntegerOption((opt) =>
+          opt
+            .setName('duration')
+            .setDescription('Durasi aktif pesan dalam jam sebelum terhapus otomatis (default: 2 jam)')
+            .setMinValue(1)
+            .setMaxValue(24)
+            .setRequired(false)
+        )
     )
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
 
@@ -95,11 +104,22 @@ module.exports = {
         .setStyle(ButtonStyle.Success)
     );
 
+    const hours = interaction.options?.getInteger ? interaction.options.getInteger('duration') : null;
+    const expireMs = hours ? hours * 60 * 60 * 1000 : DEFAULT_EXPIRE_MS;
+
+    let sentMsg = null;
     if (targetChannel.id === interaction.channelId) {
-      await interaction.reply({ content: messageContent, components: [row] });
+      sentMsg = await interaction.reply({ content: messageContent, components: [row], fetchReply: true });
     } else {
-      await targetChannel.send({ content: messageContent, components: [row] });
+      sentMsg = await targetChannel.send({ content: messageContent, components: [row] });
       await interaction.reply({ content: T(uid, 'promote.panelSent', { channel: targetChannel.id }), flags: 64 });
+    }
+
+    if (sentMsg && typeof sentMsg.delete === 'function') {
+      const timer = setTimeout(() => {
+        sentMsg.delete().catch(() => {});
+      }, expireMs);
+      if (typeof timer.unref === 'function') timer.unref();
     }
   },
 

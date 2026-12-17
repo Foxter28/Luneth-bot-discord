@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luneth Admin — Bot Settings</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --surface: #131826;
+      --surface-2: #1a2133;
+      --border: #27304a;
+      --text: #e6ebf5;
+      --muted: #8f9bb8;
+      --accent: #6c7bff;
+      --accent-hover: #5865f2;
+      --success: #2dd4bf;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #18203a 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #6c7bff, #a855f7);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #fff;
+      font-size: 16px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .brand p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge.custom {
+      border-color: rgba(45, 212, 191, 0.45);
+      color: var(--success);
+      background: rgba(45, 212, 191, 0.08);
+    }
+    .badge.admin {
+      border-color: rgba(251, 191, 36, 0.4);
+      color: var(--warn);
+      background: rgba(251, 191, 36, 0.08);
+    }
+    button, .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 15px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    button:hover:not(:disabled) {
+      border-color: #3d4b73;
+      background: #222b44;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    button.primary {
+      background: var(--accent-hover);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover:not(:disabled) {
+      background: #4752c4;
+    }
+    button.danger {
+      background: rgba(248, 113, 113, 0.12);
+      border-color: rgba(248, 113, 113, 0.4);
+      color: var(--danger);
+    }
+    button.danger:hover:not(:disabled) {
+      background: rgba(248, 113, 113, 0.22);
+    }
+    button.sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+    }
+    .card .sub {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .login-box {
+      max-width: 440px;
+      margin: 64px auto;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input[type="text"],
+    input[type="number"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    textarea {
+      min-height: 76px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    .alert {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      border: 1px solid transparent;
+    }
+    .alert.warn {
+      background: rgba(251, 191, 36, 0.1);
+      border-color: rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+    }
+    .alert.err {
+      background: rgba(248, 113, 113, 0.12);
+      border-color: rgba(248, 113, 113, 0.4);
+      color: #fecaca;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      padding: 10px 16px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .tab-btn.active {
+      background: var(--accent-hover);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .toolbar input[type="text"] {
+      width: 260px;
+      max-width: 100%;
+    }
+    .toolbar select {
+      width: 200px;
+      max-width: 100%;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .field-hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .cmd-item, .locale-item {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .cmd-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .cmd-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .cmd-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #a5b4fc;
+    }
+    .lang-pair {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .key-block {
+      padding-top: 10px;
+      margin-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .key-block:first-child {
+      border-top: none;
+      padding-top: 0;
+      margin-top: 0;
+    }
+    .key-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .placeholder-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(108, 123, 255, 0.14);
+      color: #c7d2fe;
+      border: 1px solid rgba(108, 123, 255, 0.3);
+    }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: #1b2438;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      z-index: 99;
+      max-width: 360px;
+      display: none;
+    }
+    .toast.ok { border-color: rgba(45, 212, 191, 0.6); color: #99f6e4; }
+    .toast.err { border-color: rgba(248, 113, 113, 0.6); color: #fecaca; }
+    .hidden { display: none !important; }
+    .pager {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .sticky-save {
+      position: sticky;
+      bottom: 14px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(19, 24, 38, 0.95);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot">L</div>
+        <div>
+          <h1>Luneth Admin Settings</h1>
+          <p>Kelola info tiap command, teks balasan, dan konfigurasi bot secara live</p>
+        </div>
+      </div>
+      <div class="topbar-actions" id="topbar-actions">
+        <span class="badge" id="status-badge">Memeriksa sesi…</span>
+        <button id="btn-logout" class="hidden">Keluar</button>
+      </div>
+    </header>
+
+    <!-- LOGIN VIEW -->
+    <section id="view-login" class="card login-box hidden">
+      <h2>Login Admin</h2>
+      <p class="sub">Halaman ini terpisah dari profil Lunera dan hanya bisa diakses menggunakan password admin.</p>
+      <div id="login-not-configured" class="alert warn hidden">
+        <strong>ADMIN_PASSWORD belum diatur.</strong><br />
+        Tambahkan variabel <code>ADMIN_PASSWORD</code> di <code>.env</code> (lokal) atau melalui Fly.io Secrets:<br />
+        <code>flyctl secrets set ADMIN_PASSWORD="password_rahasia_kamu"</code>
+      </div>
+      <div id="login-error" class="alert err hidden"></div>
+      <form id="login-form">
+        <label for="input-password">Password Admin</label>
+        <input id="input-password" type="password" autocomplete="current-password" placeholder="Masukkan password admin…" required />
+        <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+          <button type="submit" class="primary" id="btn-login">Masuk ke Pengaturan</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- DASHBOARD VIEW -->
+    <main id="view-app" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="commands">Info &amp; Bantuan Command (/help)</button>
+        <button class="tab-btn" data-tab="config">Pengaturan Nilai &amp; Config</button>
+        <button class="tab-btn" data-tab="locales">Semua Teks &amp; Balasan Bot</button>
+      </div>
+
+      <!-- TAB 1: COMMAND INFO -->
+      <section id="tab-commands">
+        <div class="card">
+          <h2>Info &amp; Bantuan Tiap Command</h2>
+          <p class="sub">
+            Ubah penjelasan dan catatan setiap command yang muncul saat member menjalankan <code>/help</code> atau <code>luhelp</code>.
+            Perubahan langsung aktif di Discord dan tersimpan aman di database.
+          </p>
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <input type="text" id="cmd-search" placeholder="Cari command (contoh: streak, reward, daily)…" />
+              <select id="cmd-filter">
+                <option value="all">Semua Command</option>
+                <option value="member">Command Member</option>
+                <option value="admin">Command Khusus Admin</option>
+                <option value="edited">Hanya yang Sudah Diubah</option>
+              </select>
+            </div>
+            <div class="toolbar-right">
+              <span class="badge" id="cmd-count-badge">0 command</span>
+            </div>
+          </div>
+          <div id="cmd-list"></div>
+          <div class="sticky-save hidden" id="cmd-dirty-bar">
+            <span id="cmd-dirty-text">Ada perubahan teks yang belum disimpan.</span>
+            <div style="display:flex;gap:8px;">
+              <button type="button" id="btn-cmd-discard">Batal</button>
+              <button type="button" class="primary" id="btn-cmd-save">Simpan Perubahan</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CONFIG -->
+      <section id="tab-config" class="hidden">
+        <form id="config-form">
+          <div class="card">
+            <div class="toolbar" style="margin-bottom:0;">
+              <div>
+                <h2>Pengaturan Nilai &amp; Aturan Bot</h2>
+                <p class="sub" style="margin-bottom:0;">
+                  Mengubah hadiah koin, cooldown, harga custom role, biaya restore streak, prefix, dan ID role secara real-time.
+                </p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="danger" id="btn-config-reset">Reset Semua ke Default</button>
+                <button type="submit" class="primary" id="btn-config-save">Simpan Config</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Ekonomi, Daily &amp; Work</h2>
+            <p class="sub">Pengaturan mata uang dan hadiah harian.</p>
+            <div class="grid-2">
+              <div>
+                <label for="cfg-currencyName">Nama Mata Uang (currencyName)</label>
+                <input type="text" id="cfg-currencyName" />
+              </div>
+              <div>
+                <label for="cfg-currencySymbol">Simbol Mata Uang (currencySymbol)</label>
+                <input type="text" id="cfg-currencySymbol" />
+              </div>
+              <div>
+                <label for="cfg-startingBalance">Saldo Awal Member Baru (/start)</label>
+                <input type="number" min="0" id="cfg-startingBalance" />
+              </div>
+              <div>
+                <label for="cfg-dailyAmount">Hadiah /daily</label>
+                <input type="number" min="0" id="cfg-dailyAmount" />
+              </div>
+              <div>
+                <label for="cfg-dailyCooldownHours">Cooldown /daily (Jam)</label>
+                <input type="number" min="1" id="cfg-dailyCooldownHours" />
+              </div>
+              <div>
+                <label for="cfg-workMin">Minimal Hadiah /work</label>
+                <input type="number" min="0" id="cfg-workMin" />
+              </div>
+              <div>
+                <label for="cfg-workMax">Maksimal Hadiah /work</label>
+                <input type="number" min="0" id="cfg-workMax" />
+              </div>
+              <div>
+                <label for="cfg-workCooldownMinutes">Cooldown /work (Menit)</label>
+                <input type="number" min="1" id="cfg-workCooldownMinutes" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Prefix &amp; Maintenance</h2>
+            <p class="sub">Prefix teks default (selama server belum pakai /prefix custom) dan channel testing maintenance.</p>
+            <div class="grid-2">
+              <div>
+                <label for="cfg-prefix">Prefix Utama</label>
+                <input type="text" id="cfg-prefix" />
+              </div>
+              <div>
+                <label for="cfg-prefixAliases">Alias Prefix (pisahkan koma)</label>
+                <input type="text" id="cfg-prefixAliases" placeholder="lu" />
+              </div>
+              <div>
+                <label for="cfg-maintenance-allowedChannelId">ID Channel Bypass Maintenance</label>
+                <input type="text" id="cfg-maintenance-allowedChannelId" />
+              </div>
+              <div>
+                <label for="cfg-coinflipAnimationDelay">Delay Animasi Coinflip (ms)</label>
+                <input type="number" min="0" id="cfg-coinflipAnimationDelay" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Sistem Streak &amp; Reminder</h2>
+            <p class="sub">Biaya pulihkan streak, role ping reminder, jadwal pengingat WIB, dan milestone role.</p>
+            <div class="grid-2">
+              <div>
+                <label for="cfg-streak-restoreCost">Biaya Pulihkan Streak (Koin)</label>
+                <input type="number" min="0" id="cfg-streak-restoreCost" />
+              </div>
+              <div>
+                <label for="cfg-streak-reminderRoleIds">Role ID Ping Reminder (pisahkan koma)</label>
+                <input type="text" id="cfg-streak-reminderRoleIds" />
+              </div>
+              <div>
+                <label for="cfg-streak-reminderCron">Jam Reminder WIB (HH:MM, pisahkan koma)</label>
+                <input type="text" id="cfg-streak-reminderCron" placeholder="12:00, 18:00" />
+                <div class="field-hint">Perubahan jadwal jam cron baru aktif penuh setelah bot restart.</div>
+              </div>
+              <div>
+                <label for="cfg-streak-milestoneRoles">Milestone Roles (1 baris = hari:roleId)</label>
+                <textarea id="cfg-streak-milestoneRoles" placeholder="3:1521728913376804955"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Role Spesial &amp; Custom Role</h2>
+            <p class="sub">ID role dan harga role yang digunakan oleh command /buy, /customrole, /reward, dan leaderboard.</p>
+            <div class="grid-2">
+              <div>
+                <label for="cfg-specialRoles-newbieRoleId">Role ID Member Baru (/start &amp; /reward)</label>
+                <input type="text" id="cfg-specialRoles-newbieRoleId" />
+              </div>
+              <div>
+                <label for="cfg-specialRoles-customRolePrice">Harga Custom Role (/customrole)</label>
+                <input type="number" min="0" id="cfg-specialRoles-customRolePrice" />
+              </div>
+              <div>
+                <label for="cfg-specialRoles-staffNotificationChannelId">Channel ID Notifikasi Staff Custom Role</label>
+                <input type="text" id="cfg-specialRoles-staffNotificationChannelId" />
+              </div>
+              <div>
+                <label for="cfg-specialRoles-mythicHeroPrice">Harga Role Mythic Hero</label>
+                <input type="number" min="0" id="cfg-specialRoles-mythicHeroPrice" />
+              </div>
+              <div>
+                <label for="cfg-specialRoles-mythicHeroRoleId">Role ID Mythic Hero</label>
+                <input type="text" id="cfg-specialRoles-mythicHeroRoleId" />
+              </div>
+              <div>
+                <label for="cfg-specialRoles-lunethPatronRoleId">Role ID Luneth Patron (Top 1)</label>
+                <input type="text" id="cfg-specialRoles-lunethPatronRoleId" />
+              </div>
+              <div>
+                <label for="cfg-specialRoles-topDividerRoleId">Top Divider Role ID (Custom Role)</label>
+                <input type="text" id="cfg-specialRoles-topDividerRoleId" />
+              </div>
+              <div>
+                <label for="cfg-specialRoles-bottomDividerRoleId">Bottom Divider Role ID (Custom Role)</label>
+                <input type="text" id="cfg-specialRoles-bottomDividerRoleId" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Custom Emoji Bot</h2>
+            <p class="sub">Format emoji Discord seperti <code>&lt;:nama:ID&gt;</code> atau <code>&lt;a:nama:ID&gt;</code>.</p>
+            <div class="grid-2">
+              <div>
+                <label for="cfg-coinSpinEmote">Coinflip Spin Emote</label>
+                <input type="text" id="cfg-coinSpinEmote" />
+              </div>
+              <div>
+                <label for="cfg-coinResultEmote">Coin Result Emote</label>
+                <input type="text" id="cfg-coinResultEmote" />
+              </div>
+              <div>
+                <label for="cfg-emojis-warning">Emoji Warning</label>
+                <input type="text" id="cfg-emojis-warning" />
+              </div>
+              <div>
+                <label for="cfg-emojis-crown">Emoji Crown</label>
+                <input type="text" id="cfg-emojis-crown" />
+              </div>
+              <div>
+                <label for="cfg-emojis-cannot">Emoji Cannot</label>
+                <input type="text" id="cfg-emojis-cannot" />
+              </div>
+              <div>
+                <label for="cfg-emojis-quest">Emoji Quest</label>
+                <input type="text" id="cfg-emojis-quest" />
+              </div>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 3: ALL LOCALES -->
+      <section id="tab-locales" class="hidden">
+        <div class="card">
+          <h2>Semua Teks &amp; Balasan Bot</h2>
+          <p class="sub">
+            Edit seluruh kalimat balasan command dalam Bahasa Indonesia dan Bahasa Inggris. Pertahankan placeholder seperti
+            <code>{amount}</code>, <code>{coin}</code>, atau <code>{user}</code> agar variabel tetap terisi otomatis.
+          </p>
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <input type="text" id="loc-search" placeholder="Cari key atau isi pesan…" />
+              <select id="loc-group">
+                <option value="all">Semua Grup</option>
+              </select>
+              <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
+                <input type="checkbox" id="loc-only-edited" />
+                Hanya yang diubah
+              </label>
+            </div>
+            <div class="toolbar-right">
+              <span class="badge" id="loc-count-badge">0 key</span>
+              <button type="button" class="danger sm" id="btn-loc-reset-all">Reset Semua Teks</button>
+            </div>
+          </div>
+          <div id="loc-list"></div>
+          <div class="pager" id="loc-pager"></div>
+          <div class="sticky-save hidden" id="loc-dirty-bar">
+            <span id="loc-dirty-text">Ada perubahan teks yang belum disimpan.</span>
+            <div style="display:flex;gap:8px;">
+              <button type="button" id="btn-loc-discard">Batal</button>
+              <button type="button" class="primary" id="btn-loc-save">Simpan Perubahan</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+
+      let snapshot = null;
+      // Pending locale changes across both tabs: { id: { key: val }, en: { key: val } }
+      const pendingLocales = { id: {}, en: {} };
+      let locPage = 1;
+      const LOC_PAGE_SIZE = 35;
+
+      function showToast(msg, kind = 'ok') {
+        const el = $('toast');
+        el.textContent = msg;
+        el.className = 'toast ' + kind;
+        el.style.display = 'block';
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => { el.style.display = 'none'; }, 3500);
+      }
+
+      async function api(url, opts = {}) {
+        const res = await fetch(url, {
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+          ...opts,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || ('HTTP ' + res.status));
+        }
+        return data;
+      }
+
+      function currentText(lang, key) {
+        if (Object.prototype.hasOwnProperty.call(pendingLocales[lang], key)) {
+          return pendingLocales[lang][key];
+        }
+        if (Object.prototype.hasOwnProperty.call(snapshot.localeOverrides[lang], key)) {
+          return snapshot.localeOverrides[lang][key];
+        }
+        return snapshot.localeDefaults[lang][key] ?? snapshot.localeDefaults.en[key] ?? '';
+      }
+
+      function isKeyEdited(key) {
+        const ovId = snapshot.localeOverrides.id[key] !== undefined || (key in pendingLocales.id && pendingLocales.id[key] !== (snapshot.localeDefaults.id[key] ?? ''));
+        const ovEn = snapshot.localeOverrides.en[key] !== undefined || (key in pendingLocales.en && pendingLocales.en[key] !== (snapshot.localeDefaults.en[key] ?? ''));
+        return ovId || ovEn;
+      }
+
+      function extractPlaceholders(str) {
+        const set = new Set();
+        const matches = String(str || '').matchAll(/\{([a-zA-Z0-9_]+)\}/g);
+        for (const m of matches) set.add('{' + m[1] + '}');
+        return Array.from(set);
+      }
+
+      function updateDirtyBars() {
+        const count = Object.keys(pendingLocales.id).length + Object.keys(pendingLocales.en).length;
+        const msg = count + ' perubahan teks belum disimpan.';
+        $('cmd-dirty-text').textContent = msg;
+        $('loc-dirty-text').textContent = msg;
+        $('cmd-dirty-bar').classList.toggle('hidden', count === 0);
+        $('loc-dirty-bar').classList.toggle('hidden', count === 0);
+
+        const totalCustomCfg = countLeafDiffs(snapshot?.configOverrides || {});
+        const totalCustomLoc = Object.keys(snapshot?.localeOverrides?.id || {}).length + Object.keys(snapshot?.localeOverrides?.en || {}).length;
+        const badge = $('status-badge');
+        badge.textContent = 'Aktif · ' + totalCustomCfg + ' config & ' + totalCustomLoc + ' teks custom';
+        badge.className = 'badge ' + ((totalCustomCfg + totalCustomLoc) > 0 ? 'custom' : '');
+      }
+
+      function countLeafDiffs(obj) {
+        if (!obj || typeof obj !== 'object') return 0;
+        let n = 0;
+        for (const v of Object.values(obj)) {
+          if (v && typeof v === 'object' && !Array.isArray(v)) n += countLeafDiffs(v);
+          else n += 1;
+        }
+        return n;
+      }
+
+      // Build a safe DOM block for editing a single locale key in both ID & EN.
+      function buildKeyEditor(key, labelOverride) {
+        const wrap = document.createElement('div');
+        wrap.className = 'key-block';
+
+        const top = document.createElement('div');
+        top.className = 'key-row-top';
+
+        const left = document.createElement('div');
+        left.style.display = 'flex';
+        left.style.alignItems = 'center';
+        left.style.gap = '8px';
+        left.style.flexWrap = 'wrap';
+
+        const keyEl = document.createElement('span');
+        keyEl.className = 'mono';
+        keyEl.textContent = labelOverride ? (labelOverride + ' (' + key + ')') : key;
+        left.appendChild(keyEl);
+
+        if (isKeyEdited(key)) {
+          const b = document.createElement('span');
+          b.className = 'badge custom';
+          b.textContent = 'Custom';
+          left.appendChild(b);
+        }
+
+        const placeholders = extractPlaceholders(snapshot.localeDefaults.en[key] || snapshot.localeDefaults.id[key] || '');
+        if (placeholders.length) {
+          const pills = document.createElement('div');
+          pills.className = 'placeholder-pills';
+          for (const ph of placeholders) {
+            const p = document.createElement('span');
+            p.className = 'pill';
+            p.textContent = ph;
+            p.title = 'Variabel otomatis — biarkan tetap ada jika diperlukan';
+            pills.appendChild(p);
+          }
+          left.appendChild(pills);
+        }
+        top.appendChild(left);
+
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'sm';
+        resetBtn.textContent = 'Reset Key';
+        resetBtn.addEventListener('click', async () => {
+          try {
+            const defId = snapshot.localeDefaults.id[key] ?? '';
+            const defEn = snapshot.localeDefaults.en[key] ?? '';
+            delete pendingLocales.id[key];
+            delete pendingLocales.en[key];
+            await api('/api/admin/locales', {
+              method: 'PUT',
+              body: JSON.stringify({ both: { id: { [key]: defId }, en: { [key]: defEn } } }),
+            });
+            delete snapshot.localeOverrides.id[key];
+            delete snapshot.localeOverrides.en[key];
+            renderAllViews();
+            showToast('Key "' + key + '" dikembalikan ke default.');
+          } catch (e) {
+            showToast(e.message, 'err');
+          }
+        });
+        top.appendChild(resetBtn);
+        wrap.appendChild(top);
+
+        const pair = document.createElement('div');
+        pair.className = 'lang-pair';
+
+        for (const [lang, title] of [['id', 'Bahasa Indonesia (id)'], ['en', 'English (en)']]) {
+          const col = document.createElement('div');
+          const lbl = document.createElement('label');
+          lbl.textContent = title;
+          const ta = document.createElement('textarea');
+          ta.value = currentText(lang, key);
+          ta.addEventListener('input', () => {
+            const defVal = snapshot.localeDefaults[lang][key] ?? '';
+            const savedVal = snapshot.localeOverrides[lang][key] ?? defVal;
+            if (ta.value === savedVal) {
+              delete pendingLocales[lang][key];
+            } else {
+              pendingLocales[lang][key] = ta.value;
+            }
+            updateDirtyBars();
+          });
+          col.appendChild(lbl);
+          col.appendChild(ta);
+          pair.appendChild(col);
+        }
+
+        wrap.appendChild(pair);
+        return wrap;
+      }
+
+      // Match a command to its help.* keys in locale dictionaries.
+      function findHelpKeysForCommand(cmdName) {
+        const allKeys = Object.keys(snapshot.localeDefaults.en);
+        const candidates = [
+          ['help.' + cmdName, 'Deskripsi /help'],
+          ['help.' + cmdName + 'Note', 'Catatan (note)'],
+          ['help.ess.' + cmdName, 'Ringkasan Utama'],
+        ];
+        // Handle special naming differences in help.js (streakleaderboard -> help.streakLb, trade -> help.market)
+        if (cmdName === 'streakleaderboard') candidates[0] = ['help.streakLb', 'Deskripsi /help'];
+        if (cmdName === 'trade') candidates[0] = ['help.market', 'Deskripsi /help'];
+
+        return candidates.filter(([k]) => allKeys.includes(k));
+      }
+
+      function renderCommandsTab() {
+        const query = $('cmd-search').value.trim().toLowerCase();
+        const filter = $('cmd-filter').value;
+        const list = $('cmd-list');
+        list.textContent = '';
+
+        const items = snapshot.commands.filter((cmd) => {
+          if (filter === 'member' && cmd.adminOnly) return false;
+          if (filter === 'admin' && !cmd.adminOnly) return false;
+          const helpKeys = findHelpKeysForCommand(cmd.name);
+          if (filter === 'edited' && !helpKeys.some(([k]) => isKeyEdited(k))) return false;
+          if (!query) return true;
+          const hay = [
+            cmd.name,
+            cmd.description,
+            ...(cmd.aliases || []),
+            ...helpKeys.map(([k]) => k + ' ' + currentText('id', k) + ' ' + currentText('en', k)),
+          ].join(' ').toLowerCase();
+          return hay.includes(query);
+        });
+
+        $('cmd-count-badge').textContent = items.length + ' command';
+
+        if (!items.length) {
+          const empty = document.createElement('p');
+          empty.className = 'sub';
+          empty.textContent = 'Tidak ada command yang cocok dengan pencarian.';
+          list.appendChild(empty);
+          return;
+        }
+
+        for (const cmd of items) {
+          const card = document.createElement('div');
+          card.className = 'cmd-item';
+
+          const head = document.createElement('div');
+          head.className = 'cmd-head';
+
+          const title = document.createElement('div');
+          title.className = 'cmd-title';
+
+          const nameEl = document.createElement('span');
+          nameEl.className = 'cmd-name';
+          nameEl.textContent = '/' + cmd.name;
+          title.appendChild(nameEl);
+
+          if (cmd.adminOnly) {
+            const b = document.createElement('span');
+            b.className = 'badge admin';
+            b.textContent = 'Admin';
+            title.appendChild(b);
+          }
+
+          if (cmd.aliases && cmd.aliases.length) {
+            const al = document.createElement('span');
+            al.className = 'badge';
+            al.textContent = 'Prefix: ' + cmd.aliases.join(', ');
+            title.appendChild(al);
+          }
+
+          if (cmd.subcommands && cmd.subcommands.length) {
+            const sub = document.createElement('span');
+            sub.className = 'badge';
+            sub.textContent = 'Sub: ' + cmd.subcommands.map((s) => s.name).join(' | ');
+            title.appendChild(sub);
+          }
+
+          head.appendChild(title);
+          card.appendChild(head);
+
+          const helpKeys = findHelpKeysForCommand(cmd.name);
+          if (!helpKeys.length) {
+            const p = document.createElement('div');
+            p.className = 'field-hint';
+            p.textContent = 'Slash description: ' + (cmd.description || '-');
+            card.appendChild(p);
+          } else {
+            for (const [k, lbl] of helpKeys) {
+              card.appendChild(buildKeyEditor(k, lbl));
+            }
+          }
+
+          list.appendChild(card);
+        }
+      }
+
+      function populateConfigForm() {
+        const c = snapshot.configCurrent;
+        $('cfg-currencyName').value = c.currencyName ?? '';
+        $('cfg-currencySymbol').value = c.currencySymbol ?? '';
+        $('cfg-startingBalance').value = c.startingBalance ?? 100;
+        $('cfg-dailyAmount').value = c.dailyAmount ?? 500;
+        $('cfg-dailyCooldownHours').value = c.dailyCooldownHours ?? 24;
+        $('cfg-workMin').value = c.workMin ?? 50;
+        $('cfg-workMax').value = c.workMax ?? 200;
+        $('cfg-workCooldownMinutes').value = c.workCooldownMinutes ?? 60;
+
+        $('cfg-prefix').value = c.prefix ?? 'lune';
+        $('cfg-prefixAliases').value = (c.prefixAliases || []).join(', ');
+        $('cfg-maintenance-allowedChannelId').value = c.maintenance?.allowedChannelId ?? '';
+        $('cfg-coinflipAnimationDelay').value = c.coinflipAnimationDelay ?? 1500;
+
+        $('cfg-streak-restoreCost').value = c.streak?.restoreCost ?? 5000;
+        $('cfg-streak-reminderRoleIds').value = (c.streak?.reminderRoleIds || []).join(', ');
+        $('cfg-streak-reminderCron').value = (c.streak?.reminderCron || [])
+          .map((t) => String(t.hour).padStart(2, '0') + ':' + String(t.minute).padStart(2, '0'))
+          .join(', ');
+        $('cfg-streak-milestoneRoles').value = (c.streak?.milestoneRoles || [])
+          .map((m) => m.days + ':' + m.roleId)
+          .join('\n');
+
+        $('cfg-specialRoles-newbieRoleId').value = c.specialRoles?.newbieRoleId ?? '';
+        $('cfg-specialRoles-customRolePrice').value = c.specialRoles?.customRolePrice ?? 250000;
+        $('cfg-specialRoles-staffNotificationChannelId').value = c.specialRoles?.staffNotificationChannelId ?? '';
+        $('cfg-specialRoles-mythicHeroPrice').value = c.specialRoles?.mythicHeroPrice ?? 50000;
+        $('cfg-specialRoles-mythicHeroRoleId').value = c.specialRoles?.mythicHeroRoleId ?? '';
+        $('cfg-specialRoles-lunethPatronRoleId').value = c.specialRoles?.lunethPatronRoleId ?? '';
+        $('cfg-specialRoles-topDividerRoleId').value = c.specialRoles?.topDividerRoleId ?? '';
+        $('cfg-specialRoles-bottomDividerRoleId').value = c.specialRoles?.bottomDividerRoleId ?? '';
+
+        $('cfg-coinSpinEmote').value = c.coinSpinEmote ?? '';
+        $('cfg-coinResultEmote').value = c.coinResultEmote ?? '';
+        $('cfg-emojis-warning').value = c.emojis?.warning ?? '';
+        $('cfg-emojis-crown').value = c.emojis?.crown ?? '';
+        $('cfg-emojis-cannot').value = c.emojis?.cannot ?? '';
+        $('cfg-emojis-quest').value = c.emojis?.quest ?? '';
+      }
+
+      function readConfigForm() {
+        const splitCsv = (str) => String(str || '').split(',').map((s) => s.trim()).filter(Boolean);
+
+        const cron = splitCsv($('cfg-streak-reminderCron').value).map((token) => {
+          const m = token.match(/^(\d{1,2}):(\d{1,2})$/);
+          if (!m) throw new Error('Format Jam Reminder harus HH:MM (contoh: 12:00, 18:00)');
+          return { hour: Number(m[1]), minute: Number(m[2]) };
+        });
+
+        const milestones = $('cfg-streak-milestoneRoles').value
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((line) => {
+            const parts = line.split(':');
+            if (parts.length !== 2) throw new Error('Format Milestone harus hari:roleId per baris.');
+            return { days: Number(parts[0].trim()), roleId: parts[1].trim() };
+          });
+
+        return {
+          currencyName: $('cfg-currencyName').value.trim(),
+          currencySymbol: $('cfg-currencySymbol').value.trim(),
+          startingBalance: Number($('cfg-startingBalance').value),
+          dailyAmount: Number($('cfg-dailyAmount').value),
+          dailyCooldownHours: Number($('cfg-dailyCooldownHours').value),
+          workMin: Number($('cfg-workMin').value),
+          workMax: Number($('cfg-workMax').value),
+          workCooldownMinutes: Number($('cfg-workCooldownMinutes').value),
+          coinSpinEmote: $('cfg-coinSpinEmote').value.trim(),
+          coinResultEmote: $('cfg-coinResultEmote').value.trim(),
+          coinflipAnimationDelay: Number($('cfg-coinflipAnimationDelay').value),
+          prefix: $('cfg-prefix').value.trim(),
+          prefixAliases: splitCsv($('cfg-prefixAliases').value),
+          emojis: {
+            warning: $('cfg-emojis-warning').value.trim(),
+            crown: $('cfg-emojis-crown').value.trim(),
+            cannot: $('cfg-emojis-cannot').value.trim(),
+            quest: $('cfg-emojis-quest').value.trim(),
+          },
+          maintenance: {
+            allowedChannelId: $('cfg-maintenance-allowedChannelId').value.trim(),
+          },
+          specialRoles: {
+            mythicHeroRoleId: $('cfg-specialRoles-mythicHeroRoleId').value.trim(),
+            mythicHeroPrice: Number($('cfg-specialRoles-mythicHeroPrice').value),
+            lunethPatronRoleId: $('cfg-specialRoles-lunethPatronRoleId').value.trim(),
+            newbieRoleId: $('cfg-specialRoles-newbieRoleId').value.trim(),
+            customRolePrice: Number($('cfg-specialRoles-customRolePrice').value),
+            staffNotificationChannelId: $('cfg-specialRoles-staffNotificationChannelId').value.trim(),
+            topDividerRoleId: $('cfg-specialRoles-topDividerRoleId').value.trim(),
+            bottomDividerRoleId: $('cfg-specialRoles-bottomDividerRoleId').value.trim(),
+          },
+          streak: {
+            restoreCost: Number($('cfg-streak-restoreCost').value),
+            reminderCron: cron,
+            reminderRoleIds: splitCsv($('cfg-streak-reminderRoleIds').value),
+            milestoneRoles: milestones,
+          },
+        };
+      }
+
+      function populateLocaleGroups() {
+        const select = $('loc-group');
+        const currentVal = select.value || 'all';
+        select.textContent = '';
+
+        const allOpt = document.createElement('option');
+        allOpt.value = 'all';
+        allOpt.textContent = 'Semua Grup';
+        select.appendChild(allOpt);
+
+        const groups = new Set();
+        for (const k of Object.keys(snapshot.localeDefaults.en)) {
+          const g = k.split('.')[0];
+          if (g) groups.add(g);
+        }
+        for (const g of Array.from(groups).sort()) {
+          const opt = document.createElement('option');
+          opt.value = g;
+          opt.textContent = g;
+          select.appendChild(opt);
+        }
+        select.value = groups.has(currentVal) ? currentVal : 'all';
+      }
+
+      function renderLocalesTab() {
+        const query = $('loc-search').value.trim().toLowerCase();
+        const group = $('loc-group').value;
+        const onlyEdited = $('loc-only-edited').checked;
+
+        const allKeys = Object.keys(snapshot.localeDefaults.en);
+        const filtered = allKeys.filter((k) => {
+          if (group !== 'all' && !k.startsWith(group + '.')) return false;
+          if (onlyEdited && !isKeyEdited(k)) return false;
+          if (!query) return true;
+          const idVal = currentText('id', k).toLowerCase();
+          const enVal = currentText('en', k).toLowerCase();
+          return k.toLowerCase().includes(query) || idVal.includes(query) || enVal.includes(query);
+        });
+
+        $('loc-count-badge').textContent = filtered.length + ' key';
+        const totalPages = Math.max(1, Math.ceil(filtered.length / LOC_PAGE_SIZE));
+        if (locPage > totalPages) locPage = totalPages;
+
+        const list = $('loc-list');
+        list.textContent = '';
+        const slice = filtered.slice((locPage - 1) * LOC_PAGE_SIZE, locPage * LOC_PAGE_SIZE);
+
+        if (!slice.length) {
+          const empty = document.createElement('p');
+          empty.className = 'sub';
+          empty.textContent = 'Tidak ada key teks yang cocok.';
+          list.appendChild(empty);
+        } else {
+          for (const k of slice) {
+            const box = document.createElement('div');
+            box.className = 'locale-item';
+            box.appendChild(buildKeyEditor(k));
+            list.appendChild(box);
+          }
+        }
+
+        const pager = $('loc-pager');
+        pager.textContent = '';
+        if (totalPages > 1) {
+          const prev = document.createElement('button');
+          prev.type = 'button';
+          prev.textContent = 'Sebelumnya';
+          prev.disabled = locPage <= 1;
+          prev.addEventListener('click', () => { locPage--; renderLocalesTab(); });
+
+          const info = document.createElement('span');
+          info.className = 'badge';
+          info.textContent = 'Halaman ' + locPage + ' / ' + totalPages;
+
+          const next = document.createElement('button');
+          next.type = 'button';
+          next.textContent = 'Berikutnya';
+          next.disabled = locPage >= totalPages;
+          next.addEventListener('click', () => { locPage++; renderLocalesTab(); });
+
+          pager.appendChild(prev);
+          pager.appendChild(info);
+          pager.appendChild(next);
+        }
+      }
+
+      function renderAllViews() {
+        renderCommandsTab();
+        populateConfigForm();
+        populateLocaleGroups();
+        renderLocalesTab();
+        updateDirtyBars();
+      }
+
+      async function savePendingLocales() {
+        const hasId = Object.keys(pendingLocales.id).length > 0;
+        const hasEn = Object.keys(pendingLocales.en).length > 0;
+        if (!hasId && !hasEn) return;
+
+        const payload = { both: {} };
+        if (hasId) payload.both.id = pendingLocales.id;
+        if (hasEn) payload.both.en = pendingLocales.en;
+
+        const res = await api('/api/admin/locales', {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        });
+        if (res.localeOverrides?.id) snapshot.localeOverrides.id = res.localeOverrides.id;
+        if (res.localeOverrides?.en) snapshot.localeOverrides.en = res.localeOverrides.en;
+        pendingLocales.id = {};
+        pendingLocales.en = {};
+        renderAllViews();
+        showToast('Perubahan teks berhasil disimpan & langsung aktif!');
+      }
+
+      function discardPendingLocales() {
+        pendingLocales.id = {};
+        pendingLocales.en = {};
+        renderAllViews();
+        showToast('Perubahan yang belum disimpan dibatalkan.');
+      }
+
+      async function loadApp() {
+        snapshot = await api('/api/admin/settings');
+        $('view-login').classList.add('hidden');
+        $('view-app').classList.remove('hidden');
+        $('btn-logout').classList.remove('hidden');
+        renderAllViews();
+      }
+
+      async function init() {
+        try {
+          const sess = await api('/api/admin/session');
+          if (!sess.configured) {
+            $('status-badge').textContent = 'ADMIN_PASSWORD belum diset';
+            $('view-login').classList.remove('hidden');
+            $('login-not-configured').classList.remove('hidden');
+            return;
+          }
+          if (sess.authenticated) {
+            await loadApp();
+          } else {
+            $('status-badge').textContent = 'Terkunci';
+            $('view-login').classList.remove('hidden');
+          }
+        } catch (err) {
+          $('status-badge').textContent = 'Gagal memuat';
+          showToast(err.message, 'err');
+        }
+      }
+
+      // Event bindings
+      $('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        $('login-error').classList.add('hidden');
+        $('btn-login').disabled = true;
+        try {
+          await api('/api/admin/login', {
+            method: 'POST',
+            body: JSON.stringify({ password: $('input-password').value }),
+          });
+          $('input-password').value = '';
+          await loadApp();
+          showToast('Berhasil masuk sebagai Admin!');
+        } catch (err) {
+          $('login-error').textContent = err.message;
+          $('login-error').classList.remove('hidden');
+        } finally {
+          $('btn-login').disabled = false;
+        }
+      });
+
+      $('btn-logout').addEventListener('click', async () => {
+        await api('/api/admin/logout', { method: 'POST' }).catch(() => {});
+        location.reload();
+      });
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const tab = btn.getAttribute('data-tab');
+          $('tab-commands').classList.toggle('hidden', tab !== 'commands');
+          $('tab-config').classList.toggle('hidden', tab !== 'config');
+          $('tab-locales').classList.toggle('hidden', tab !== 'locales');
+        });
+      });
+
+      $('cmd-search').addEventListener('input', renderCommandsTab);
+      $('cmd-filter').addEventListener('change', renderCommandsTab);
+      $('loc-search').addEventListener('input', () => { locPage = 1; renderLocalesTab(); });
+      $('loc-group').addEventListener('change', () => { locPage = 1; renderLocalesTab(); });
+      $('loc-only-edited').addEventListener('change', () => { locPage = 1; renderLocalesTab(); });
+
+      $('btn-cmd-save').addEventListener('click', () => savePendingLocales().catch((e) => showToast(e.message, 'err')));
+      $('btn-loc-save').addEventListener('click', () => savePendingLocales().catch((e) => showToast(e.message, 'err')));
+      $('btn-cmd-discard').addEventListener('click', discardPendingLocales);
+      $('btn-loc-discard').addEventListener('click', discardPendingLocales);
+
+      $('config-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        $('btn-config-save').disabled = true;
+        try {
+          const payload = readConfigForm();
+          const res = await api('/api/admin/config', {
+            method: 'PUT',
+            body: JSON.stringify({ config: payload }),
+          });
+          snapshot.configCurrent = res.configCurrent;
+          snapshot.configOverrides = res.configOverrides;
+          populateConfigForm();
+          updateDirtyBars();
+          showToast('Config bot berhasil disimpan & langsung aktif!');
+        } catch (err) {
+          showToast(err.message, 'err');
+        } finally {
+          $('btn-config-save').disabled = false;
+        }
+      });
+
+      $('btn-config-reset').addEventListener('click', async () => {
+        if (!confirm('Reset semua pengaturan nilai config ke bawaan awal?')) return;
+        try {
+          const res = await api('/api/admin/config/reset', { method: 'POST' });
+          snapshot.configCurrent = res.configCurrent;
+          snapshot.configOverrides = res.configOverrides;
+          populateConfigForm();
+          updateDirtyBars();
+          showToast('Semua pengaturan config dikembalikan ke default.');
+        } catch (err) {
+          showToast(err.message, 'err');
+        }
+      });
+
+      $('btn-loc-reset-all').addEventListener('click', async () => {
+        if (!confirm('Reset SEMUA teks & info command (id dan en) kembali ke default bawaan?')) return;
+        try {
+          const res = await api('/api/admin/locales/reset', {
+            method: 'POST',
+            body: JSON.stringify({ lang: 'all' }),
+          });
+          snapshot.localeOverrides = res.localeOverrides;
+          pendingLocales.id = {};
+          pendingLocales.en = {};
+          renderAllViews();
+          showToast('Semua teks dikembalikan ke default bawaan.');
+        } catch (err) {
+          showToast(err.message, 'err');
+        }
+      });
+
+      init();
+    })();
+  </script>
+</body>
+</html>

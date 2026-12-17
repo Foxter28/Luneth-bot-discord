@@ -8,6 +8,7 @@ const en = require('./locales/en.json');
 const id = require('./locales/id.json');
 
 const LOCALES = { en, id };
+const OVERRIDES = { en: {}, id: {} }; // runtime admin overrides loaded from DB
 const cache = new Map(); // userId -> lang, loaded lazily
 
 const LANG_LABELS = { en: '🇬🇧 English', id: '🇮🇩 Bahasa Indonesia' };
@@ -42,11 +43,23 @@ function getLang(userId) {
 
 function resolve(lang, key, params) {
   const code = normalizeLang(lang) || 'en';
-  let str = LOCALES[code]?.[key] ?? en[key] ?? key;
+  let str = OVERRIDES[code]?.[key] ?? LOCALES[code]?.[key] ?? OVERRIDES.en?.[key] ?? en[key] ?? key;
   if (params) {
     for (const [k, v] of Object.entries(params)) str = str.replaceAll(`{${k}}`, String(v));
   }
   return str;
+}
+
+/** Replace in-memory locale overrides for a language ('en' | 'id'). */
+function setLocaleOverrides(lang, map) {
+  const code = normalizeLang(lang);
+  if (!code) return;
+  OVERRIDES[code] = map && typeof map === 'object' ? { ...map } : {};
+}
+
+function getLocaleOverrides(lang) {
+  const code = normalizeLang(lang);
+  return code ? { ...OVERRIDES[code] } : {};
 }
 
 /** Sync translate using the cached lang (safe before loadUserLang). */
@@ -83,4 +96,4 @@ async function setUserLang(userId, lang) {
   return norm;
 }
 
-module.exports = { t, tSync, fmtNum, setUserLang, ensureUserLang, normalizeLang, getLang, LANG_LABELS };
+module.exports = { t, tSync, fmtNum, setUserLang, ensureUserLang, normalizeLang, getLang, LANG_LABELS, setLocaleOverrides, getLocaleOverrides };
