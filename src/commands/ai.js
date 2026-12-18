@@ -56,6 +56,23 @@ module.exports = {
         )
     )
     .addSubcommand((sub) =>
+      sub
+        .setName('setchannel')
+        .setDescription('Atur channel khusus di mana Luneth baca & balas semua pesan tanpa perlu di-tag')
+        .addChannelOption((opt) =>
+          opt
+            .setName('channel')
+            .setDescription('Channel yang ingin dijadikan ruang ngobrol bebas Luneth')
+            .setRequired(true)
+            .addChannelTypes(ChannelType.GuildText)
+        )
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName('clearchannel')
+        .setDescription('Hapus channel bebas tag Luneth (kembali ke mode tag saja)')
+    )
+    .addSubcommand((sub) =>
       sub.setName('list').setDescription('Lihat status AI & daftar channel yang dimatikan')
     ),
   aliases: ['ai'],
@@ -85,6 +102,26 @@ module.exports = {
       });
     }
 
+    if (sub === 'setchannel') {
+      const target = interaction.options.getChannel('channel');
+      if (!target) {
+        return interaction.reply({ content: T(uid, 'ai.noChannel'), flags: 64 });
+      }
+      await saveAiSettings({ freeChatChannelId: target.id });
+      return interaction.reply({
+        content: T(uid, 'ai.freeChatSet', { channel: target.id }),
+        flags: 64,
+      });
+    }
+
+    if (sub === 'clearchannel') {
+      await saveAiSettings({ freeChatChannelId: '' });
+      return interaction.reply({
+        content: T(uid, 'ai.freeChatCleared'),
+        flags: 64,
+      });
+    }
+
     if (sub === 'status') {
       const state = String(interaction.options.getString('state') || '').toLowerCase();
       if (state !== 'on' && state !== 'off') {
@@ -103,6 +140,10 @@ module.exports = {
       ? cfg.disabledChannels.map((id) => `• <#${id}>`).join('\n')
       : T(uid, 'ai.noneDisabled');
 
+    const freeChatText = cfg.freeChatChannelId
+      ? `<#${cfg.freeChatChannelId}>`
+      : T(uid, 'ai.freeChatNone');
+
     const embed = new EmbedBuilder()
       .setColor(cfg.enabled ? 0x2dd4bf : 0xf87171)
       .setTitle(T(uid, 'ai.listTitle'))
@@ -112,6 +153,7 @@ module.exports = {
           model: cfg.model,
           cooldown: cfg.cooldownSeconds,
           guard: cfg.ignoreEveryoneHere ? 'ON' : 'OFF',
+          freechat: freeChatText,
           channels: disabledText,
         })
       );

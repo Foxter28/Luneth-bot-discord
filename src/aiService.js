@@ -36,6 +36,7 @@ const DEFAULT_AI_SETTINGS = {
   ignoreEveryoneHere: true,
   welcomeEnabled: true,
   welcomeChannelId: '',
+  freeChatChannelId: '', // channel khusus: Luneth baca & balas semua pesan tanpa perlu di-tag
   chimeEnabled: true,
   chimeChannelMode: 'all', // 'all' (except disabled/sensitive) | 'whitelist'
   chimeChannels: [],
@@ -110,6 +111,11 @@ function sanitizeAiSettings(raw) {
     base.welcomeChannelId = wc;
   }
 
+  const fc = String(raw.freeChatChannelId || '').trim();
+  if (!fc || /^\d{15,22}$/.test(fc)) {
+    base.freeChatChannelId = fc;
+  }
+
   if (typeof raw.chimeEnabled === 'boolean') base.chimeEnabled = raw.chimeEnabled;
   if (raw.chimeChannelMode === 'all' || raw.chimeChannelMode === 'whitelist') {
     base.chimeChannelMode = raw.chimeChannelMode;
@@ -174,6 +180,7 @@ function getAiSettings() {
     ...aiSettings,
     disabledChannels: [...aiSettings.disabledChannels],
     chimeChannels: [...(aiSettings.chimeChannels || [])],
+    freeChatChannelId: aiSettings.freeChatChannelId || '',
   };
 }
 
@@ -212,17 +219,25 @@ async function shouldRespondToMessage(message, client) {
   await loadAiSettings();
   if (!aiSettings.enabled) return { ok: false, reason: 'disabled_globally' };
 
-  // Trigger: direct @mention of the bot OR reply to one of the bot's messages.
+  // Trigger: direct @mention of the bot OR reply to one of the bot's messages
+  // OR pesan di free-chat channel (tanpa perlu tag).
   const isMentioned = message.mentions?.users?.has(client.user.id);
   let isReplyToBot = false;
   let repliedMsg = null;
+
+  // Cek apakah ini channel bebas tag
+  const freeChatId = aiSettings.freeChatChannelId;
+  const isFreeChatChannel =
+    freeChatId &&
+    (message.channel?.id === freeChatId || message.channel?.parentId === freeChatId);
+
   if (!isMentioned && message.reference?.messageId) {
     repliedMsg = await message.fetchReference().catch(() => null);
     if (repliedMsg?.author?.id === client.user.id) {
       isReplyToBot = true;
     }
   }
-  if (!isMentioned && !isReplyToBot) return { ok: false, reason: 'not_triggered' };
+  if (!isMentioned && !isReplyToBot && !isFreeChatChannel) return { ok: false, reason: 'not_triggered' };
 
   // Channel On/Off check (covers text channels, threads, and voice text-in-voice).
   if (isChannelDisabled(message.channel)) {

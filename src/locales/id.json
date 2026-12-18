@@ -615,5 +615,8 @@
   "ai.globalOff": "🔴 Luneth AI sekarang **NONAKTIF** secara global di server.",
   "ai.noneDisabled": "*Belum ada channel yang dimatikan — AI aktif di semua channel saat di-tag.*",
   "ai.listTitle": "🤖 Status & Pengaturan Luneth AI",
-  "ai.listDesc": "**Status Global:** {status}\n**Model:** `{model}` · **Cooldown:** `{cooldown}s` · **Anti-Pengumuman:** `{guard}`\n\n**Channel yang Dimatikan (OFF):**\n{channels}\n\n> 💡 Edit cerita server, struktur role, & pengetahuan AI lewat halaman `/admin`."
+  "ai.listDesc": "**Status Global:** {status}\n**Model:** `{model}` · **Cooldown:** `{cooldown}s` · **Anti-Pengumuman:** `{guard}`\n\n**Channel Bebas Tag (tanpa @Luneth):**\n{freechat}\n\n**Channel yang Dimatikan (OFF):**\n{channels}\n\n> 💡 Edit cerita server, struktur role, & pengetahuan AI lewat halaman `/admin`.",
+  "ai.freeChatSet": "💬 Channel bebas tag Luneth diatur ke <#{channel}>. Semua pesan di sana akan dibaca & dibalas Luneth tanpa perlu di-tag.",
+  "ai.freeChatCleared": "🔇 Channel bebas tag dihapus. Luneth sekarang hanya akan balas kalau di-tag atau dibalas.",
+  "ai.freeChatNone": "*Belum diatur — Luneth hanya balas saat di-tag.*"
 }

@@ -615,5 +615,8 @@
   "ai.globalOff": "🔴 Luneth AI is now **DISABLED** globally on this server.",
   "ai.noneDisabled": "*No disabled channels — AI replies in any channel when mentioned.*",
   "ai.listTitle": "🤖 Luneth AI Status & Settings",
-  "ai.listDesc": "**Global Status:** {status}\n**Model:** `{model}` · **Cooldown:** `{cooldown}s` · **Broadcast Guard:** `{guard}`\n\n**Disabled Channels (OFF):**\n{channels}\n\n> 💡 Edit server story, role guide, & AI knowledge from the `/admin` page."
+  "ai.listDesc": "**Global Status:** {status}\n**Model:** `{model}` · **Cooldown:** `{cooldown}s` · **Broadcast Guard:** `{guard}`\n\n**Free Chat Channel (no @tag needed):**\n{freechat}\n\n**Disabled Channels (OFF):**\n{channels}\n\n> 💡 Edit server story, role guide, & AI knowledge from the `/admin` page.",
+  "ai.freeChatSet": "💬 Luneth free chat channel set to <#{channel}>. All messages there will be read & replied without needing to tag Luneth.",
+  "ai.freeChatCleared": "🔇 Free chat channel cleared. Luneth will now only reply when tagged or replied to.",
+  "ai.freeChatNone": "*Not set — Luneth only replies when tagged.*"
 }
