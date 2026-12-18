@@ -418,7 +418,7 @@ function buildSystemInstruction(guild, member) {
     '3. Kalau tidak tahu jawabannya, bilang jujur dengan santai. Kalau soal teknis server, sarankan tanya ke staff.',
     '4. Jawaban harus ringkas dan enak dibaca di chat Discord (maksimal sekitar 1500 karakter).',
     '5. DILARANG pakai emoji bawaan HP atau Windows (seperti 😂, 😊, 🔥, 🌙, 👍, 🎉, dll.) dan JANGAN kirim link GIF. Kalau ingin berekspresi, gunakan HANYA emote custom milik server atau stiker server dari daftar di bawah.',
-    '6. JANGAN terlalu sering pakai stiker atau emote custom! Sebagian besar balasanmu (sekitar 80% ke atas) cukup teks biasa saja tanpa emote dan tanpa stiker supaya tidak terasa spam. Pakai stiker atau emote custom HANYA sesekali saat momentnya benar-benar pas (contoh: ikut ngakak karena candaan lucu, atau reaksi kaget), dan maksimal 1 stiker ATAU 1 emote custom saja, jangan dua-duanya sekaligus. Untuk stiker, tulis persis [STICKER:ID_STIKER] di baris paling awal sebelum teks balasanmu. Untuk emote custom, salin PERSIS formatnya <:nama:ID> atau <a:nama:ID> dari daftar di bawah (jangan pernah tulis tag emote tanpa ID).',
+    '6. JANGAN terlalu sering pakai stiker atau emote custom! Sebagian besar balasanmu (sekitar 80% ke atas) cukup teks biasa saja tanpa emote dan tanpa stiker supaya tidak terasa spam. Pakai stiker atau emote custom HANYA sesekali saat momentnya benar-benar pas (contoh: ikut ngakak karena candaan lucu, atau reaksi kaget), dan maksimal 1 stiker ATAU 1 emote custom saja, jangan dua-duanya sekaligus. Untuk stiker, tulis persis [STICKER:ID_STIKER] di baris paling awal sebelum teks balasanmu. Untuk emote custom, salin PERSIS formatnya <:nama:ID> atau <a:nama:ID> dari daftar di bawah (jangan pernah tulis tag emote tanpa ID). PENTING: kalau user kirim stiker ke kamu, itu BUKAN berarti kamu harus balas pakai stiker juga. Tetap baca konteks obrolan dan balas dengan teks yang nyambung.',
     '7. DILARANG pakai tanda pisah panjang (—). Pakai koma (,), titik (.), atau tanda hubung biasa (-) saja supaya balasan terasa seperti ketikan orang beneran.',
     '8. DILARANG pakai kata-kata teknis atau bahasa program saat ngobrol santai dengan member biasa. Kata seperti "database", "sistem", "data", "fitur", "query", "API", "script", "kode", "modul", dll. JANGAN pernah keluar saat ngobrol santai. Kalau mau bilang "ada di database", ganti jadi "ada di server" atau langsung sebut saja infonya. Kalau mau bilang "sistem mencatat", ganti jadi "udah ke-record" atau "udah masuk". Bicara seperti teman, bukan seperti developer. PENGECUALIAN: kalau yang nanya adalah Owner atau Admin dan mereka memang nanya soal teknis bot, baru boleh jawab pakai bahasa teknis sesuai konteks pertanyaannya.',
     '',
@@ -608,9 +608,14 @@ async function fetchRecentChannelContext(channel, botUserId, excludeMessageId, l
     const items = Array.from(fetched.values())
       .filter((m) => m && m.id !== excludeMessageId)
       .filter((m) => {
-        if (!m.content || !String(m.content).trim()) return false;
-        if (m.author?.bot && m.author.id !== botUserId) return false;
-        return true;
+        // Ikutkan pesan teks biasa
+        if (m.content && String(m.content).trim()) {
+          if (m.author?.bot && m.author.id !== botUserId) return false;
+          return true;
+        }
+        // Ikutkan juga pesan stiker (agar konteks tidak hilang saat user balas stiker)
+        if (m.stickers?.size > 0 && !m.author?.bot) return true;
+        return false;
       })
       .sort((a, b) => (a.createdTimestamp || 0) - (b.createdTimestamp || 0));
 
@@ -618,6 +623,11 @@ async function fetchRecentChannelContext(channel, botUserId, excludeMessageId, l
       const name = m.author?.id === botUserId
         ? 'Luneth'
         : (m.member?.displayName || m.author?.username || 'Member');
+      // Kalau pesannya stiker (tanpa teks), tulis keterangan naturalnya
+      if ((!m.content || !String(m.content).trim()) && m.stickers?.size > 0) {
+        const stickerName = m.stickers.first()?.name || 'stiker';
+        return `${name}: [kirim stiker "${stickerName}"]`;
+      }
       const text = String(m.content).replace(/\s+/g, ' ').trim().slice(0, 260);
       return `${name}: ${text}`;
     });
@@ -640,12 +650,17 @@ async function handleAiMessage(message, client) {
     .trim();
 
   if (!cleanPrompt && !gate.repliedMsg) {
-    await message.reply({
-      content: 'Hai! Ada yang mau ditanyain atau dibahas? Ngobrol aja langsung ya.',
-      allowedMentions: { repliedUser: true, parse: [] },
-    }).catch(() => {});
-    userCooldowns.set(message.author.id, Date.now());
-    return true;
+    // Cek apakah user kirim stiker (tanpa teks)
+    const hasStickerOnly = message.stickers?.size > 0;
+    if (!hasStickerOnly) {
+      await message.reply({
+        content: 'Hai! Ada yang mau ditanyain atau dibahas? Ngobrol aja langsung ya.',
+        allowedMentions: { repliedUser: true, parse: [] },
+      }).catch(() => {});
+      userCooldowns.set(message.author.id, Date.now());
+      return true;
+    }
+    // Kalau stiker, lanjut ke bawah — Gemini akan baca konteks obrolan sebelumnya
   }
 
   userCooldowns.set(message.author.id, Date.now());
@@ -666,9 +681,19 @@ async function handleAiMessage(message, client) {
     });
   }
   const senderLabel = message.member?.displayName || message.author?.username || 'Member';
+  // Kalau user kirim stiker tanpa teks, beritahu Gemini biar dia tidak bingung
+  let userPromptText = cleanPrompt;
+  if (!userPromptText) {
+    if (message.stickers?.size > 0) {
+      const stickerName = message.stickers.first()?.name || 'stiker';
+      userPromptText = `[kirim stiker "${stickerName}"]`;
+    } else {
+      userPromptText = 'Halo Luneth!';
+    }
+  }
   contents.push({
     role: 'user',
-    parts: [{ text: `${senderLabel}: ${cleanPrompt || 'Halo Luneth!'}` }],
+    parts: [{ text: `${senderLabel}: ${userPromptText}` }],
   });
 
   try {
