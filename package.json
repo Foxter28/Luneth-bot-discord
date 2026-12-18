@@ -20,6 +20,8 @@
     "node-cron": "^3.0.3"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "pdf-parse": "^2.4.5",
+    "pdfjs-dist": "^6.5.438"
   }
 }
