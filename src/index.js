@@ -118,6 +118,29 @@ client.once(Events.ClientReady, async (c) => {
   console.log(`✅ Bot online as ${c.user.tag}`);
   console.log(`✅ Guilds: ${c.guilds.cache.size}`);
 
+  // Auto-register slash commands setiap bot start (supaya command baru langsung aktif tanpa deploy manual)
+  try {
+    const { REST, Routes } = require('discord.js');
+    const rest = new REST().setToken(process.env.DISCORD_TOKEN);
+    const commandPayloads = loadedCommands.map((cmd) => cmd.data.toJSON());
+    const guildId = process.env.GUILD_ID;
+    if (guildId) {
+      await rest.put(
+        Routes.applicationGuildCommands(c.application.id, guildId),
+        { body: commandPayloads }
+      );
+      console.log(`✅ Slash commands (${commandPayloads.length}) registered to guild ${guildId}.`);
+    } else {
+      await rest.put(
+        Routes.applicationCommands(c.application.id),
+        { body: commandPayloads }
+      );
+      console.log(`✅ Slash commands (${commandPayloads.length}) registered globally.`);
+    }
+  } catch (err) {
+    console.error('⚠️ Gagal register slash commands:', err.message);
+  }
+
   // Set bot status & activity
   c.user.setPresence({
     status: 'online',
