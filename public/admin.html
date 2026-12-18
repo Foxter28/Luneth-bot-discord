@@ -27,12 +27,13 @@
       background: radial-gradient(circle at top right, #18203a 0%, var(--bg) 55%);
       color: var(--text);
       min-height: 100vh;
-      line-height: 1.5;
+      font-size: 14px;
+      line-height: 1.55;
     }
     .container {
-      max-width: 1120px;
+      max-width: 1360px;
       margin: 0 auto;
-      padding: 24px 16px 64px;
+      padding: 24px 20px 72px;
     }
     header.topbar {
       display: flex;
@@ -162,10 +163,10 @@
     }
     label {
       display: block;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 6px;
+      color: #b8c4e0;
+      margin-bottom: 7px;
     }
     input[type="text"],
     input[type="number"],
@@ -173,19 +174,25 @@
     select,
     textarea {
       width: 100%;
-      padding: 9px 12px;
+      padding: 10px 14px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
       font-family: inherit;
-      font-size: 13px;
+      font-size: 14px;
       outline: none;
     }
     textarea {
-      min-height: 76px;
+      min-height: 115px;
       resize: vertical;
-      line-height: 1.45;
+      line-height: 1.55;
+    }
+    textarea.textarea-tall {
+      min-height: 170px;
+    }
+    textarea.textarea-xl {
+      min-height: 210px;
     }
     input:focus, select:focus, textarea:focus {
       border-color: var(--accent);
@@ -249,13 +256,28 @@
     }
     .grid-2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px;
     }
     .field-hint {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 4px;
+      font-size: 12px;
+      color: #9aa6c4;
+      margin-top: 6px;
+      line-height: 1.45;
+    }
+    .example-box {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(108, 123, 255, 0.08);
+      border: 1px dashed rgba(108, 123, 255, 0.35);
+      font-size: 12px;
+      color: #cbd5f5;
+      line-height: 1.55;
+      white-space: pre-line;
+    }
+    .example-box strong {
+      color: #fff;
     }
     .cmd-item, .locale-item {
       border: 1px solid var(--border);
@@ -291,9 +313,9 @@
     }
     .lang-pair {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 12px;
-      margin-top: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 14px;
+      margin-top: 10px;
     }
     .key-block {
       padding-top: 10px;
@@ -455,6 +477,11 @@
             Ubah penjelasan dan catatan setiap command yang muncul saat member menjalankan <code>/help</code> atau <code>luhelp</code>.
             Perubahan langsung aktif di Discord dan tersimpan aman di database.
           </p>
+          <div class="example-box" style="margin-bottom:14px;">
+            <strong>Contoh yang diubah:</strong>
+            • <strong>Deskripsi:</strong> <code>Klaim koin harianmu</code> → muncul sebagai judul/penjelasan singkat command di <code>/help</code>.
+            • <strong>Catatan (/help):</strong> <code>Cooldown 24 jam, reset setiap hari</code> → muncul sebagai info tambahan di bawah command.
+          </div>
           <div class="toolbar">
             <div class="toolbar-left">
               <input type="text" id="cmd-search" placeholder="Cari command (contoh: streak, reward, daily)…" />
@@ -579,7 +606,10 @@
               </div>
               <div>
                 <label for="cfg-streak-milestoneRoles">Milestone Roles (1 baris = hari:roleId)</label>
-                <textarea id="cfg-streak-milestoneRoles" placeholder="3:1521728913376804955"></textarea>
+                <textarea id="cfg-streak-milestoneRoles" style="min-height:125px;" placeholder="3:1521728913376804955"></textarea>
+                <div class="example-box"><strong>Contoh format (1 milestone per baris):</strong>
+3:1521728913376804955
+7:1521729999999999999</div>
               </div>
             </div>
           </div>
@@ -664,6 +694,11 @@
             Edit seluruh kalimat balasan command dalam Bahasa Indonesia dan Bahasa Inggris. Pertahankan placeholder seperti
             <code>{amount}</code>, <code>{coin}</code>, atau <code>{user}</code> agar variabel tetap terisi otomatis.
           </p>
+          <div class="example-box" style="margin-bottom:14px;">
+            <strong>Contoh cara edit teks balasan:</strong>
+            Asli: <code>Kamu mendapatkan {amount} {coin}!</code>
+            Ubah jadi: <code>Mantap {user}, kamu baru saja klaim **{amount} {coin}**!</code> (jangan hapus kata di dalam kurung kurawal <code>{...}</code>).
+          </div>
           <div class="toolbar">
             <div class="toolbar-left">
               <input type="text" id="loc-search" placeholder="Cari key atau isi pesan…" />
@@ -781,6 +816,7 @@
             <div style="margin-top:12px;">
               <label for="ai-chime-channels">Channel ID Khusus Nimbrung (jika Mode = Hanya Channel ID tertentu, pisahkan koma)</label>
               <input type="text" id="ai-chime-channels" placeholder="Contoh: 1546029883652837476" />
+              <div class="field-hint">Contoh: <code>1546029883652837476, 1546040608173465680</code> (klik kanan channel di Discord → Copy Channel ID).</div>
             </div>
           </div>
 
@@ -792,7 +828,7 @@
             <div id="ai-channel-picker" class="ch-grid hidden"></div>
             <div style="margin-top:12px;">
               <label for="ai-disabled-channels">Daftar Channel ID yang Dimatikan (pisahkan koma atau baris baru)</label>
-              <textarea id="ai-disabled-channels" placeholder="Contoh: 1546029883652837476, 1546040608173465680"></textarea>
+              <textarea id="ai-disabled-channels" style="min-height:115px;" placeholder="Contoh: 1546029883652837476, 1546040608173465680"></textarea>
             </div>
           </div>
 
@@ -801,22 +837,35 @@
             <p class="sub">
               Data live Discord (tanggal server berdiri, daftar channel/voice yang boleh dilihat penanya, jumlah member, dan daftar command) sudah dibaca otomatis. Isi bagian di bawah agar AI paham cerita &amp; aturan khas Lunera.
             </p>
-            <div style="display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;flex-direction:column;gap:18px;">
               <div>
                 <label for="ai-persona">Kepribadian &amp; Gaya Bicara Luneth</label>
-                <textarea id="ai-persona" style="min-height:86px;"></textarea>
+                <textarea id="ai-persona" class="textarea-xl" placeholder="Tulis kepribadian &amp; gaya bicara Luneth AI di sini…"></textarea>
+                <div class="example-box"><strong>Contoh isi Kepribadian:</strong>
+Kamu adalah Luneth, teman ngobrol di server Lunera. Ngobrol santai seperti sesama member, ikuti gaya bahasa penanya (aku/kamu, gue/lu, atau English). Bisa diajak curhat dengan empati, bercanda santai, atau roast ringan tanpa toxic.</div>
               </div>
               <div>
                 <label for="ai-story">Sejarah &amp; Cerita Berdirinya Server Lunera</label>
-                <textarea id="ai-story" style="min-height:120px;" placeholder="Ceritakan kapan & kenapa Lunera didirikan, siapa pendirinya, visi komunitas, dll…"></textarea>
+                <textarea id="ai-story" class="textarea-tall" placeholder="Ceritakan kapan &amp; kenapa Lunera didirikan, siapa pendirinya, visi komunitas, dll…"></textarea>
+                <div class="example-box"><strong>Contoh isi Sejarah Server:</strong>
+Lunera didirikan pada tahun 2024 oleh [Nama Founder] sebagai tempat nongkrong santai, mabar, dan ngobrol malam bareng. Fokus server ini adalah komunitas yang ramah, bebas drama, dan punya sistem ekonomi coin Luneth.</div>
               </div>
               <div>
                 <label for="ai-roles">Penjelasan Struktur Role (Dari Paling Tinggi ke Paling Bawah)</label>
-                <textarea id="ai-roles" style="min-height:120px;" placeholder="Jelaskan urutan role dari Owner/Founder -> Staff/Admin -> Booster/VIP -> Member serta fungsi atau cara mendapatkannya…"></textarea>
+                <textarea id="ai-roles" class="textarea-tall" placeholder="Jelaskan urutan role dari Owner/Founder -&gt; Staff/Admin -&gt; Booster/VIP -&gt; Member serta fungsi atau cara mendapatkannya…"></textarea>
+                <div class="example-box"><strong>Contoh isi Struktur Role:</strong>
+1. Founder / Owner — Pemilik &amp; pengelola utama server.
+2. Admin / Moderator — Menjaga ketertiban, membantu member, dan mengadakan event.
+3. Server Booster / Patron — Pendukung server yang dapat akses custom role &amp; benefit khusus.
+4. Luneth Player / Member — Role utama member yang sudah /start atau aktif di server.</div>
               </div>
               <div>
                 <label for="ai-faq">Aturan Penting, Info Event, &amp; FAQ Tambahan</label>
-                <textarea id="ai-faq" style="min-height:110px;" placeholder="Info jadwal mabar, cara klaim reward, aturan penting yang sering ditanyakan member baru…"></textarea>
+                <textarea id="ai-faq" class="textarea-tall" placeholder="Info jadwal mabar, cara klaim reward, aturan penting yang sering ditanyakan member baru…"></textarea>
+                <div class="example-box"><strong>Contoh isi FAQ &amp; Info Event:</strong>
+- Cara mulai main ekonomi Luneth: ketik /start atau lustart di channel bot.
+- Cara cek streak chat: ketik /streak atau lustreak.
+- Event mabar &amp; giveaway rutin diumumkan oleh staff di channel pengumuman.</div>
               </div>
             </div>
           </div>
