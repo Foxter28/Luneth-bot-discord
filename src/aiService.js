@@ -15,6 +15,9 @@ const { ChannelType, PermissionFlagsBits } = require('discord.js');
 const db = require('./database');
 const settingsStore = require('./settingsStore');
 const { wibDateStr } = require('./streakService');
+const config = require('./config');
+const shopItems = require('./shopItems');
+const { DUNGEONS } = require('./commands/work');
 
 const AI_SETTING_KEY = 'ai_settings';
 const AI_WELCOME_STATE_KEY = 'ai_welcome_state';
@@ -334,6 +337,76 @@ function buildServerContext(guild, member) {
   };
 }
 
+function buildGameFaq() {
+  const lines = [];
+
+  // === INFO DASAR EKONOMI ===
+  lines.push('=== INFO GAME & EKONOMI SERVER ===');
+  lines.push(`Mata uang server: ${config.currencyName} (${config.currencySymbol})`);
+  lines.push(`Saldo awal member baru: ${config.startingBalance} ${config.currencyName}`);
+  lines.push(`/daily: dapat ${config.dailyAmount} ${config.currencyName}, cooldown ${config.dailyCooldownHours} jam`);
+  lines.push(`/work: dapat koin dari ekspedisi dungeon, cooldown ${config.workCooldownMinutes} menit`);
+  lines.push(`/restore streak: biaya ${config.streak.restoreCost} ${config.currencyName}`);
+  lines.push(`Role Mythic Hero: harga ${config.specialRoles.mythicHeroPrice} ${config.currencyName} (beli di /shop)`);
+  lines.push(`Custom Role: harga ${config.specialRoles.customRolePrice} ${config.currencyName} (gunakan /customrole)`);
+
+  // === DUNGEON /work ===
+  lines.push('');
+  lines.push('Dungeon yang tersedia di /work:');
+  for (const d of DUNGEONS) {
+    lines.push(`- ${d.name}: reward ${d.rewardMin}–${d.rewardMax} koin, drop chance ${Math.round(d.dropChance * 100)}%, drop: ${d.drops.join(', ')}`);
+  }
+
+  // === ITEM SHOP ===
+  const categoryLabel = {
+    material: 'Material',
+    armor: 'Armor',
+    offhand: 'Offhand',
+    relic: 'Relic',
+    common_weapon: 'Senjata Common',
+    rare_weapon: 'Senjata Rare',
+    legendary_weapon: 'Senjata Legendary (beli)',
+    legendary_craft: 'Senjata Legendary (craft only)',
+    crate: 'Crate / Kotak Misteri',
+    special_role: 'Role Spesial',
+  };
+
+  const grouped = {};
+  for (const item of shopItems) {
+    const cat = item.category || 'lainnya';
+    if (!grouped[cat]) grouped[cat] = [];
+    grouped[cat].push(item);
+  }
+
+  lines.push('');
+  lines.push('Daftar item di server:');
+  for (const [cat, items] of Object.entries(grouped)) {
+    lines.push(`\n[${categoryLabel[cat] || cat}]`);
+    for (const item of items) {
+      let line = `- ${item.name} (${item.id}): harga ${item.price} ${config.currencyName}`;
+      if (item.description) line += ` — ${item.description}`;
+      if (item.equip) {
+        const stats = [];
+        if (item.equip.attack) stats.push(`ATK +${item.equip.attack}`);
+        if (item.equip.defense) stats.push(`DEF +${item.equip.defense}`);
+        if (item.equip.speed) stats.push(`SPD +${item.equip.speed}`);
+        if (item.equip.crit) stats.push(`CRIT +${item.equip.crit}`);
+        if (stats.length) line += ` [${stats.join(', ')}]`;
+      }
+      if (Array.isArray(item.craft) && item.craft.length > 0) {
+        const recipe = item.craft.map((r) => {
+          const mat = shopItems.find((m) => m.id === r.id);
+          return `${r.qty}x ${mat ? mat.name : r.id}`;
+        }).join(' + ');
+        line += ` | Resep craft: ${recipe}`;
+      }
+      lines.push(line);
+    }
+  }
+
+  return lines.join('\n');
+}
+
 function buildSystemInstruction(guild, member) {
   const ctx = buildServerContext(guild, member);
   const parts = [
@@ -362,6 +435,8 @@ function buildSystemInstruction(guild, member) {
     '',
     '=== DAFTAR COMMAND BOT LUNETH ===',
     ctx.cmdList,
+    '',
+    buildGameFaq(),
   ];
 
   if (ctx.emojisText) {
